@@ -1,54 +1,38 @@
-# AGENTS.md — TERRA / Earth Intelligence
+# TERRA contributor instructions
 
-Instructions for any coding agent (Codex, Claude Code) working in this repository.
-The specification is **TERRA Earth Intelligence Build Guide v1.0 (December 2026)**. Its full text is in `docs/BUILD_GUIDE.md`. Where this file and the guide disagree, the guide wins. Record the disagreement in `docs/DECISIONS.md`.
+Read docs/BUILD_GUIDE.md (spec; it wins over this file) and docs/IMPLEMENTATION_PLAN.md before editing. Resume from PROGRESS.md and docs/TEST_REPORT.md; check docs/DECISIONS.md and docs/KNOWN_ISSUES.md before changing anything they cover. Phases 0–2 (MVP) have passed their gates. The current scope is Phases 3–6, built phase by phase with gates.
 
-## Roles
-Act as a principal full-stack engineer, geospatial visualization specialist, scientific data engineer, UI/UX designer and QA engineer.
+## Architecture and standards
 
-## Non-negotiables
-- **Never fabricate** data, licences, predictions, test results or emergency alerts. A check that failed or was not run is recorded as failed or not run.
-- TERRA is an **informational environmental visualization, not an official emergency warning system**. No earthquake prediction, evacuation routing, emergency dispatch or unverified warnings.
-- Never silently replace a scientific field with decorative animation. If real data is unavailable, show an explicit unavailable state.
-- Colour is never the only encoding for magnitude or status. Always pair it with size, shape, text or pattern.
-- Longitude precedes latitude everywhere (GeoJSON order). All timestamps are UTC ISO 8601 internally.
-- Preserve source-specific units and keep a reference to the original payload.
-- Secrets stay server-side and out of git (`.env*`, `.dev.vars` are ignored). Never put a key in a `NEXT_PUBLIC_` variable unless it is designed to be public.
-- Ask for approval before network access to new hosts, paid services or destructive operations.
+Next.js App Router (apps/web) with strict TypeScript, CesiumJS used directly (one Viewer, disposed on unmount, requestRenderMode), Zustand and TanStack Query. The shared Zod contract lives in packages/contracts and geo helpers in packages/geo-utils. Fetch providers server-side only, through the allowlisted fetcher with timeouts, bounded retries with jitter, a last-good cache and stale flags. Validate every external payload. Keep secrets out of git and out of `NEXT_PUBLIC_*`. Cache Components stays off (D-010). The Cloudflare Worker build must keep passing. Commit reviewed changes by phase.
 
-## Process
-1. Work **phase by phase** (see `docs/IMPLEMENTATION_PLAN.md`). Do not start a phase until the previous gate passes or its failures are documented in `docs/KNOWN_ISSUES.md`.
-2. Inspect real browser output (screenshots), run targeted tests, then the full phase tests. Never claim a test passed without executing it.
-3. At every gate, update `PROGRESS.md` and `docs/TEST_REPORT.md` with changed files, commands, results, screenshots, blockers and next steps. Then commit.
-4. Default to one agent. Use independent subagents only for genuinely parallel work: two at most normally, three for the final audit. No nested agents.
+## Data integrity
 
-## Layout
-```
-apps/web/            Next.js (App Router) + CesiumJS frontend and MVP server routes
-  app/               routes: / /observe /analytics /satellites /philippines /about, api/*
-  components/globe   Cesium viewer and layer primitives
-  components/…       dashboard (rail, inspector), timeline, analytics
-  lib/               providers (server), query client, formatting
-  stores/            Zustand stores
-packages/contracts   canonical event contract (Zod) shared by web and, later, the API
-packages/geo-utils   pure geospatial helpers (antimeridian, bbox, distance)
-scripts/acquire      provider smoke tests + fixture capture
-scripts/normalize    raw → canonical conversion utilities
-scripts/validate     fixture/contract validation
-data/fixtures        dated provider responses (ground truth for tests)
-data/sources         smoke-test reports
-docs/                plan, decisions, registry, verification, test report, known issues
-```
+Never fabricate data, licences, predictions, alerts or test results. A check that failed or was not run is recorded as such. TERRA is informational, not an emergency warning system. Use GeoJSON WGS84 (longitude, then latitude) and UTC ISO 8601. Preserve provider units and nulls. Reject impossible coordinates rather than correcting them (D-012). Record source, terms, cadence and limits in docs/SOURCE_REGISTRY.md, and save dated fixtures in data/fixtures before using a new provider. Show explicit unavailable or stale states, never decorative stand-ins for scientific fields.
 
-## Commands
-```
-npm ci                          # root; installs all workspaces
-npm run dev                     # http://localhost:3000
-npm run build                   # production build (apps/web)
-npm test                        # Vitest unit + contract tests
-npm run e2e                     # Playwright (desktop 1440, tablet 768, mobile 390)
-npm run smoke                   # Phase 0 provider smoke test → data/sources/smoke-<date>.json
-```
+## Design and performance
 
-## Next.js version note
-`apps/web` uses Next.js 16.5 with `cacheComponents`. Read `apps/web/node_modules/next/dist/docs/` before using an API you have not verified. Cesium is loaded client-side only, and the viewer is disposed in effect cleanup. Routes are kept hidden with React `<Activity>`, which runs cleanup.
+Follow the guide §02 tokens and docs/reference mockups. Colour is never the only encoding. Support keyboard use, visible focus, reduced motion, WebGL-loss and no-WebGL fallbacks, and an accessible event list. Lazy-load Cesium. Targets: initial non-map JS ≤ 250 KB gzip (currently 235.6 KB), p75 LCP 2.5 s, INP 200 ms, CLS 0.1, 30 FPS mobile and 50 FPS desktop on named devices.
+
+## Acceptance
+
+Each gate requires clean install, `npm run typecheck`, lint, `npm test`, `npm run build`, the OpenNext Worker build, and `npm run e2e` at 1440/768/390, plus screenshots. Record the actual commands and results in docs/TEST_REPORT.md, and unresolved gates in docs/KNOWN_ISSUES.md. Ask before new hosts, paid services, credentials or destructive operations. Release to terra.edrian.dev is Phase 9 unless the owner approves an earlier preview.
+
+## Agent orchestration and usage
+
+- Work in a single agent by default. Delegate only independent work with a clear parallel benefit.
+- Use at most two concurrent sub-agents in normal development and three for comprehensive final audits. Keep responsibilities disjoint. Nested delegation requires explicit approval.
+- Handle routine implementation, styling, documentation and minor fixes directly.
+- Use Medium reasoning for routine tasks, High for complex implementation, and Extra High only for difficult architecture, GIS, scientific-data or WebGL work.
+- Reuse project docs, fixtures and prior findings. Avoid re-running provider smoke tests or rescanning files already summarised in the docs.
+- Verify minor changes with targeted tests (`npx vitest run <file>`, `npx playwright test -g <name> --project=desktop-1440`). Run the full suite only at phase completion.
+- Exclude generated directories from scans and lint: public/cesium, .next, .open-next, node_modules.
+- Keep token use focused on implementation quality and verification.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+
+<!-- END:nextjs-agent-rules -->
