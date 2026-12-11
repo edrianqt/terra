@@ -61,3 +61,9 @@ Defects found and fixed during the gate:
 
 ### Screenshots
 `docs/screenshots/phase-1-2/`: desktop-1440 (monitor, selected), tablet-768 (monitor, selected, drawer, sheet), mobile-390 (monitor, selected, drawer, sheet).
+
+## MVP release check · 2026-12-11
+| Target | Passed | Failed | Skipped (by design) |
+|---|---|---|---|
+| Production `https://terra.edrian.dev` (Cloudflare Worker) | **34** | 0 | 11 |
+Command: `E2E_BASE_URL=https://terra.edrian.dev npx playwright test`. GitHub Actions CI on `main`: all steps green.

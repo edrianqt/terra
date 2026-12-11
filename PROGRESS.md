@@ -11,7 +11,7 @@
 | 6 Climate & Philippines | ⏳ Climate blocked on Copernicus account. PH preset can start | — |
 | 7 Persistence (.NET/PostGIS) | ⏳ Needs hosting decision | — |
 | 8 QA | ⏳ | — |
-| 9 Release (terra.edrian.dev) | ⏳ Worker build verified locally in workerd. Needs GitHub repo (K-001) | — |
+| 9 Release (terra.edrian.dev) | 🟡 MVP preview live (D-015): https://terra.edrian.dev · auto-deploys from `main` via Cloudflare Workers Builds. Phase 9 hardening still open | 2026-12-11 |
 
 ## Gate 0–2 report · 2026-12-11
 
@@ -35,3 +35,7 @@
 1. Owner: create the repo. Agent pushes and connects Cloudflare Workers Builds (terra.edrian.dev) when the release is approved.
 2. Phase 4 (satellites + cyclone tracks) and Phase 5 (imagery comparison) need no credentials and can proceed.
 3. Phase 3 wind field: choose a GRIB2 decode path (K-007).
+
+## MVP release · 2026-12-11
+- Worker `terra` (Cloudflare Workers Builds, repo edrianqt/terra `main`); custom domain terra.edrian.dev; also terra.edriansangco23.workers.dev.
+- Verified: HTTPS 200 on /, /about, /satellites, /api/events (earthquakes, volcanoes), Cesium assets; security headers present; **e2e 34/34 passed against https://terra.edrian.dev** (1440/768/390); manual check in a real-GPU browser shows imagery, all event layers and the invalid-coordinate notice.

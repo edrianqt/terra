@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined;
+const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: process.env.E2E_BASE_URL?.startsWith('https') ? '' : 'localhost,127.0.0.1' } : undefined;
 const gl = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
 export default defineConfig({
