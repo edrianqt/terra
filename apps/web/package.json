@@ -14,7 +14,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "build:worker": "opennextjs-cloudflare build"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",

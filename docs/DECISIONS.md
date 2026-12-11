@@ -29,3 +29,5 @@ Format: ID · date · decision · reason · alternatives.
 **D-013 · 2026-12-11 · EONET time semantics = interval.** An EONET event is active from its first observation until it is closed (`validFrom` → `validTo`/open). A time window includes an event when the intervals overlap, and playback reveals it at `validFrom`. Filtering by last-observation time alone hid 99.9% of open events (4 of 7,271 in a 7-day window).
 
 **D-014 · 2026-12-11 · Rail toggles are multi-select.** The mockups draw radio dots with one active layer. TERRA keeps the dot style but lets layers combine (monitoring several hazards at once is the main use). "Selected layer" in the inspector is the most recently focused layer.
+
+**D-015 · 2026-12-11 · MVP preview released early at terra.edrian.dev (owner approved).** This is ahead of Phase 9. It uses Cloudflare Workers Builds on `edrianqt/terra` `main`: root directory `/`, build `npm run build:worker`, deploy `npx wrangler deploy --config apps/web/wrangler.jsonc`, Worker name `terra`. Phase 9 still covers health checks, alerting and the rollback runbook.
