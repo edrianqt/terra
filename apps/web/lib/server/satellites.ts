@@ -41,9 +41,19 @@ export function parseGroup(json: unknown, group: SatGroup): { sats: TrackedSat[]
   return { sats, rejected };
 }
 
-export async function loadGroup(group: SatGroup) {
+/** After a failed download, don't contact CelesTrak again for this long (per isolate). */
+export const FAILURE_BACKOFF_MS = 5 * 60_000;
+const lastFailure = new Map<SatGroup, { at: number; message: string }>();
+
+export async function loadGroup(group: SatGroup, now = Date.now()) {
   return cached(`celestrak:${group}`, 2 * 60 * 60_000, async () => {
-    const res = await fetchUpstream(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${group}&FORMAT=json`, { timeoutMs: 20_000, retries: 0 });
+    const f = lastFailure.get(group);
+    if (f && (now || Date.now()) - f.at < FAILURE_BACKOFF_MS) throw new Error(`${f.message} (backing off, retry after ${new Date(f.at + FAILURE_BACKOFF_MS).toISOString().slice(11, 16)}Z)`);
+    const res = await fetchUpstream(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${group}&FORMAT=json`, { timeoutMs: 20_000, retries: 0 }).catch((e: Error) => {
+      lastFailure.set(group, { at: Date.now(), message: e.message });
+      throw e;
+    });
+    lastFailure.delete(group);
     const parsed = parseGroup(await res.json(), group);
     const newest = parsed.sats.reduce((m, s) => (s.EPOCH > m ? s.EPOCH : m), '');
     return { value: parsed, sourceUpdatedAt: newest ? newest.slice(0, 19) + 'Z' : null };

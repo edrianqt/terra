@@ -90,3 +90,26 @@ describe('NHC CurrentStorms', () => {
     expect(NhcCurrent.parse(fixture('nhc', 'CurrentStorms.json')).activeStorms).toEqual([]);
   });
 });
+
+describe('CelesTrak failure back-off', () => {
+  it('after a failed download, does not contact CelesTrak again for 5 minutes', async () => {
+    const { loadGroup } = await import('@/lib/server/satellites');
+    const { __resetCache } = await import('@/lib/server/fetcher');
+    __resetCache();
+    let calls = 0;
+    const orig = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      calls++;
+      return new Response('origin timeout', { status: 522 });
+    }) as typeof fetch;
+    try {
+      await expect(loadGroup('weather')).rejects.toThrow(/522/);
+      await expect(loadGroup('weather')).rejects.toThrow(/backing off/);
+      expect(calls).toBe(1);
+      await expect(loadGroup('weather', Date.now() + 6 * 60_000)).rejects.toThrow(/522/);
+      expect(calls).toBe(2);
+    } finally {
+      globalThis.fetch = orig;
+    }
+  });
+});
