@@ -26,6 +26,11 @@ export function useUrlState() {
     if (sel && sel.length < 80) patch.selectedId = sel;
     const cam = p.get('cam')?.split(',').map(Number);
     if (cam?.length === 3 && cam.every(Number.isFinite) && Math.abs(cam[1]) <= 90) patch.camera = { lon: cam[0], lat: cam[1], height: Math.max(1000, cam[2]) };
+    const wx = p.get('wx');
+    if (wx !== null) {
+      const set = new Set(wx.split(','));
+      patch.wx = { wind: set.has('wind'), temp: set.has('temp'), precip: set.has('precip') };
+    }
     useTerra.getState().hydrate(patch);
     hydrated.current = true;
 
@@ -39,6 +44,7 @@ export function useUrlState() {
         q.set('w', s.window);
         if (s.minMag > 0) q.set('minmag', String(s.minMag));
         if (s.selectedId) q.set('sel', s.selectedId);
+        if (s.active.includes('weather')) q.set('wx', (Object.keys(s.wx) as Array<keyof typeof s.wx>).filter((k) => s.wx[k]).join(','));
         if (s.camera) q.set('cam', `${s.camera.lon.toFixed(3)},${s.camera.lat.toFixed(3)},${Math.round(s.camera.height)}`);
         const next = `${location.pathname}?${q.toString().replaceAll('%2C', ',').replaceAll('%3A', ':')}`;
         if (next !== location.pathname + location.search) history.replaceState(history.state, '', next);

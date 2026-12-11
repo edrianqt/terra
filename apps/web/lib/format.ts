@@ -8,7 +8,10 @@ export const fmtUtcShort = (t: number) => {
 };
 export function fmtAgo(iso: string | number, now = Date.now()) {
   const s = Math.round((now - new Date(iso).getTime()) / 1000);
-  if (s < 0) return 'in the future';
+  if (s < 0) {
+    const m = Math.round(-s / 60);
+    return m < 90 ? `in ${m} min` : `in ${Math.round(m / 60)} h`;
+  }
   if (s < 60) return `${s}s ago`;
   const m = Math.round(s / 60);
   if (m < 60) return `${m} min ago`;

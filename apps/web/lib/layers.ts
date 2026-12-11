@@ -19,7 +19,7 @@ export type LayerDef = {
 export const LAYERS: LayerDef[] = [
   { id: 'earthquakes', label: 'Earthquakes', categories: ['earthquakes'], source: 'USGS Earthquake Hazards Program', attribution: 'U.S. Geological Survey', units: 'magnitude (type as reported: ml, mb, mww…), depth km', refresh: 'feed polled every 60 s', unavailable: null, phase: 2 },
   { id: 'wildfires', label: 'Wildfires', categories: ['wildfires'], source: 'NASA EONET (GDACS, IRWIN…)', attribution: 'NASA EONET', units: 'area as reported (acres) when available', refresh: 'polled every 15 min', unavailable: null, phase: 2 },
-  { id: 'weather', label: 'Weather', categories: [], source: 'NOAA GFS (NOMADS) · Open-Meteo', attribution: 'NOAA · Open-Meteo (CC BY 4.0)', units: 'm/s, °C, mm/h', refresh: 'per model run', unavailable: 'Atmospheric fields arrive in Phase 3 (GFS u/v decoding). No placeholder animation is shown.', phase: 3 },
+  { id: 'weather', label: 'Weather', categories: [], source: 'NOAA GFS 1° (wind, temperature) · NASA GPM IMERG (precipitation) · Open-Meteo (point)', attribution: 'NOAA NCEP · NASA GIBS · Open-Meteo (CC BY 4.0)', units: 'm/s · °C · mm/hr', refresh: 'GFS every 6 h run, checked every 30 min · IMERG daily', unavailable: null, phase: 3 },
   { id: 'cyclones', label: 'Cyclones', categories: ['severeStorms'], source: 'NASA EONET (JTWC, NHC)', attribution: 'NASA EONET', units: 'wind as reported (kts)', refresh: 'polled every 15 min', unavailable: null, phase: 2 },
   { id: 'volcanoes', label: 'Volcanoes', categories: ['volcanoes'], source: 'NASA EONET (Smithsonian GVP / SIVolcano)', attribution: 'NASA EONET', units: '—', refresh: 'polled every 15 min', unavailable: null, phase: 2 },
   { id: 'seaLakeIce', label: 'Sea & lake ice', categories: ['seaLakeIce'], source: 'NASA EONET (U.S. National Ice Center)', attribution: 'NASA EONET', units: 'area as reported (NM²)', refresh: 'polled every 15 min', unavailable: null, phase: 2 },
@@ -58,3 +58,24 @@ export const CATEGORY_STYLE: Record<string, { color: string; glyph: 'circle' | '
   volcanoes: { color: '#FF5263', glyph: 'triangle' },
   seaLakeIce: { color: '#A9D8FF', glyph: 'square' },
 };
+
+/** Wind speed ramp (m/s) for particles; colours encode speed only, not warnings. */
+export const WIND_STOPS = [
+  { v: 0, color: '#438EFF' },
+  { v: 5, color: '#4DE2BD' },
+  { v: 10, color: '#F0F5FA' },
+  { v: 15, color: '#FFB547' },
+  { v: 20, color: '#FF5263' },
+];
+/** 2 m air temperature ramp (°C), perceptually ordered cool → warm. */
+export const TEMP_STOPS = [
+  { v: -40, color: '#2B1A5A' },
+  { v: -20, color: '#3B4CC0' },
+  { v: 0, color: '#8DB0FE' },
+  { v: 10, color: '#DDDDDD' },
+  { v: 20, color: '#F49A7B' },
+  { v: 30, color: '#D44E41' },
+  { v: 40, color: '#7A0F1E' },
+];
+/** Sampled from the GIBS colormap GPM_Precipitation_Rate.xml (rain, mm/hr), fixture 2026-12-11. */
+export const PRECIP_LEGEND = { min: '0.1', max: '≥ 53', units: 'mm/hr', stops: ["#00764E", "#009F0F", "#68CB00", "#F5E000", "#FF6522", "#FA0000", "#960000", "#330000"] };

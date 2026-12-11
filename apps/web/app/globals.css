@@ -262,3 +262,9 @@ input[type="range"] { width: 100%; accent-color: var(--signal); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Phase 3 ---------- */
+.wind-canvas { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; cursor: pointer; }
+.check input { accent-color: var(--signal); width: 14px; height: 14px; }
+.rail-sec .legend-depth { margin-top: 10px; }

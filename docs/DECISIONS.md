@@ -31,3 +31,13 @@ Format: ID · date · decision · reason · alternatives.
 **D-014 · 2026-12-11 · Rail toggles are multi-select.** The mockups draw radio dots with one active layer. TERRA keeps the dot style but lets layers combine (monitoring several hazards at once is the main use). "Selected layer" in the inspector is the most recently focused layer.
 
 **D-015 · 2026-12-11 · MVP preview released early at terra.edrian.dev (owner approved).** This is ahead of Phase 9. It uses Cloudflare Workers Builds on `edrianqt/terra` `main`: root directory `/`, build `npm run build:worker`, deploy `npx wrangler deploy --config apps/web/wrangler.jsonc`, Worker name `terra`. Phase 9 still covers health checks, alerting and the rollback runbook.
+
+**D-016 · 2026-12-11 · GRIB2 is decoded in TypeScript on the Worker (resolves K-007).** NOMADS returns GFS 1° fields with complex packing and spatial differencing (template 5.3). `lib/server/grib2.ts` decodes templates 5.0/5.2/5.3 on regular lat/lon grids without bitmaps, and throws on anything else. It matches ECMWF eccodes exactly on two dated fixtures (metadata, sampled values, min/max/mean). Output is a compact binary (`TRF1`: JSON header + int16 u10/v10 at 0.01 m/s and t2m at 0.01 °C), 391 KB raw. No offline pipeline or extra hosting is needed.
+
+**D-017 · 2026-12-11 · Which GFS step is shown.** The newest cycle older than 5 h (NOMADS publication lag), falling back two cycles. The forecast hour is the 3-hourly step nearest to now, so the valid time is within ±1.5 h of the page load. The UI always shows run, forecast hour and valid time, labelled "Model forecast, not observations".
+
+**D-018 · 2026-12-11 · Precipitation = NASA GPM IMERG via GIBS (daily), not GFS.** GFS f000 has no precipitation rate, and an accumulated value would be misleading. IMERG is a satellite-based rate in mm/hr. The legend is sampled from the GIBS colormap `GPM_Precipitation_Rate.xml`, and the date is the latest in the layer's DescribeDomains, which has gaps. Open-Meteo point precipitation is labelled as a 15-min total.
+
+**D-019 · 2026-12-11 · Temperature display.** GFS t2m is converted K → °C (−273.15, stated in the field header) and resampled bilinearly from 1° to 0.5° pixels only for display. The point card reads the 1° grid directly.
+
+**D-020 · 2026-12-11 · Wind rendering.** 2D canvas overlay with particles advected through bilinear u/v. The camera's view-projection matrix is applied per particle, with hemisphere back-face culling. 4,000 particles on desktop, 1,400 on mobile/coarse pointers. Under `prefers-reduced-motion`, static direction ticks every 6° are drawn and redrawn only when Cesium renders. Colours encode speed only.

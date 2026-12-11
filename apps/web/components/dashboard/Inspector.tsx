@@ -4,6 +4,8 @@ import type { CanonicalEvent, ProviderStatus } from '@terra/contracts';
 import { layerById, layerForCategory } from '@/lib/layers';
 import { fmtAgo, fmtCoord, fmtLocal, fmtNum, fmtUtc } from '@/lib/format';
 import { useTerra } from '@/stores/terra';
+import { PointCard } from './PointCard';
+import type { GfsField } from '@/lib/useWeather';
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -20,11 +22,12 @@ const anchor = (e: CanonicalEvent): [number, number] => {
   return [c[0], c[1]];
 };
 
-export function Inspector({ selected, providers, visibleByCategory }: { selected: CanonicalEvent | null; providers: ProviderStatus[]; visibleByCategory: Record<string, number> }) {
+export function Inspector({ selected, providers, visibleByCategory, gfs }: { selected: CanonicalEvent | null; providers: ProviderStatus[]; visibleByCategory: Record<string, number>; gfs: GfsField | null }) {
   const focus = useTerra((s) => s.focusLayer);
   const select = useTerra((s) => s.select);
   const layer = layerById[selected ? (layerForCategory(selected.category) ?? focus) : focus];
-  const prov = providers.find((p) => (selected ? p.provider === selected.provider : layer.categories.includes('earthquakes') ? p.provider === 'usgs' : p.provider === 'eonet'));
+  const isWx = !selected && layer.id === 'weather';
+  const prov = isWx ? undefined : providers.find((p) => (selected ? p.provider === selected.provider : layer.categories.includes('earthquakes') ? p.provider === 'usgs' : p.provider === 'eonet'));
 
   // Details endpoint carries the full observation history (EONET tracks).
   const detail = useQuery<{ data: CanonicalEvent }>({
@@ -42,6 +45,7 @@ export function Inspector({ selected, providers, visibleByCategory }: { selected
   return (
     <div className="inspector-inner">
       <h2 className="panel-label">Inspector</h2>
+      <PointCard gfs={gfs} />
 
       <Card title="Selected layer">
         <p className="card-main">{layer.label}</p>

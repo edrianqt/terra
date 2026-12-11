@@ -5,6 +5,10 @@ const ALLOWED_HOSTS = new Set([
   'earthquake.usgs.gov',
   'eonet.gsfc.nasa.gov',
   'gibs.earthdata.nasa.gov',
+  'nomads.ncep.noaa.gov',
+  'api.open-meteo.com',
+  'air-quality-api.open-meteo.com',
+  'firms.modaps.eosdis.nasa.gov',
 ]);
 
 export class UpstreamError extends Error {
@@ -16,7 +20,7 @@ export class UpstreamError extends Error {
   }
 }
 
-export async function fetchUpstream(url: string, { timeoutMs = 15_000, retries = 2 } = {}): Promise<Response> {
+export async function fetchUpstream(url: string, { timeoutMs = 15_000, retries = 2, accept = 'application/json' } = {}): Promise<Response> {
   const host = new URL(url).host;
   if (!ALLOWED_HOSTS.has(host)) throw new UpstreamError(`host not allowlisted: ${host}`, null);
   let lastErr: unknown;
@@ -24,7 +28,7 @@ export async function fetchUpstream(url: string, { timeoutMs = 15_000, retries =
     try {
       const res = await fetch(url, {
         signal: AbortSignal.timeout(timeoutMs),
-        headers: { 'User-Agent': 'TERRA/0.1 (+https://terra.edrian.dev/about)', Accept: 'application/json' },
+        headers: { 'User-Agent': 'TERRA/0.1 (+https://terra.edrian.dev/about)', Accept: accept },
       });
       if (res.status === 429 || res.status >= 500) throw new UpstreamError(`${host} responded ${res.status}`, res.status);
       if (!res.ok) throw new UpstreamError(`${host} responded ${res.status}`, res.status); // 4xx: no retry

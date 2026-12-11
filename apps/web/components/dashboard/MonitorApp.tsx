@@ -10,6 +10,7 @@ import { EventList } from './EventList';
 import { Timeline } from '@/components/timeline/Timeline';
 import { useEventsQuery, useVisibleEvents } from '@/lib/useEvents';
 import { useUrlState } from '@/lib/urlState';
+import { useFires, useGfs, usePrecipDate } from '@/lib/useWeather';
 import { useTerra } from '@/stores/terra';
 import { WINDOWS, layerById, layerForCategory } from '@/lib/layers';
 import { mergeQueries } from '@/lib/mergeQueries';
@@ -20,6 +21,8 @@ const Globe = dynamic(() => import('@/components/globe/Globe').then((m) => m.Glo
   ssr: false,
   loading: () => <div className="globe-wrap"><div className="globe-msg">Loading globe…</div></div>,
 });
+
+const EMPTY: never[] = [];
 
 export function MonitorApp() {
   // Live data, the current time and the URL only exist in the browser; the server renders <MonitorShell/>.
@@ -39,6 +42,23 @@ export function MonitorApp() {
   const qe = useEventsQuery(win, 'eonet', wantEonet);
   const q = useMemo(() => mergeQueries([active.includes('earthquakes') ? qq : null, wantEonet ? qe : null]), [qq, qe, active, wantEonet]);
   const visible = useVisibleEvents(q.data?.data, active, minMag, cursor);
+
+  // Phase 3: atmosphere + hotspots
+  const wx = useTerra((s) => s.wx);
+  const weatherOn = active.includes('weather');
+  const gfs = useGfs(weatherOn && (wx.wind || wx.temp));
+  const precip = usePrecipDate(weatherOn && wx.precip);
+  const fires = useFires(active.includes('wildfires'));
+  const windField = useMemo(() => (weatherOn && wx.wind && gfs.data ? { u: gfs.data.u, v: gfs.data.v } : null), [weatherOn, wx.wind, gfs.data]);
+  const weather = useMemo(
+    () => ({
+      wind: windField,
+      temp: weatherOn && wx.temp && gfs.data ? gfs.data.t : null,
+      precipDate: weatherOn && wx.precip && precip.data ? precip.data.date : null,
+      fires: active.includes('wildfires') && fires.data?.available ? fires.data.data : EMPTY,
+    }),
+    [windField, weatherOn, wx.temp, wx.precip, gfs.data, precip.data, fires.data, active],
+  );
   const [imagery, setImagery] = useState<{ ok: boolean; failedTiles: number; date: string | null } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -98,10 +118,10 @@ export function MonitorApp() {
       <Header view="Global monitor" current="/" status={status} />
       <aside className="panel rail" aria-label="Data layers and filters" id="rail">
         <button className="drawer-close icon-btn" aria-label="Close layers" onClick={() => setDrawer(false)}>×</button>
-        <LayerRail counts={counts} all={q.data?.data} />
+        <LayerRail counts={counts} all={q.data?.data} gfs={gfs} precip={precip} fires={fires.data} />
       </aside>
       <main className="stage" aria-label="Globe">
-        <Globe events={visible} onImagery={setImagery} />
+        <Globe events={visible} onImagery={setImagery} weather={weather} />
         <button className="layers-fab btn" aria-controls="rail" aria-expanded={drawerOpen} onClick={() => setDrawer(true)}>Layers</button>
         <div className="stage-notes" aria-live="polite">
           {q.data?.warnings.filter((w) => w.code !== 'non-earthquake-excluded').map((w) => (
@@ -120,7 +140,7 @@ export function MonitorApp() {
           <span />
         </button>
         <Boundary label="Inspector" resetKey={selectedId}>
-          <Inspector selected={selected} providers={providers} visibleByCategory={visibleByCategory} />
+          <Inspector selected={selected} providers={providers} visibleByCategory={visibleByCategory} gfs={gfs.data ?? null} />
         </Boundary>
         <Boundary label="Event list">
           <EventList events={visible} />

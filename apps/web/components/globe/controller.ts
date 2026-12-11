@@ -3,12 +3,13 @@
 import type * as CesiumNS from 'cesium';
 import type { CanonicalEvent } from '@terra/contracts';
 import { graticule } from '@terra/geo-utils';
-import { BASES, CATEGORY_STYLE, DEPTH_STOPS, type BaseImagery } from '@/lib/layers';
+import { BASES, CATEGORY_STYLE, DEPTH_STOPS, TEMP_STOPS, type BaseImagery } from '@/lib/layers';
+import { WindOverlay, sampleUV } from './wind';
 
 type Cesium = typeof CesiumNS;
 
 export type ControllerEvents = {
-  onPick: (id: string | null) => void;
+  onPick: (id: string | null, at: { lon: number; lat: number } | null) => void;
   onHover: (id: string | null, x: number, y: number) => void;
   onCamera: (c: { lon: number; lat: number; height: number }) => void;
   onImageryStatus: (s: { base: BaseImagery; ok: boolean; failedTiles: number; date: string | null }) => void;
@@ -95,6 +96,12 @@ export class GlobeController {
   private overlay: CesiumNS.PointPrimitiveCollection;
   private grid: CesiumNS.PolylineCollection;
   private baseLayer: CesiumNS.ImageryLayer | null = null;
+  private tempLayer: CesiumNS.ImageryLayer | null = null;
+  private precipLayer: CesiumNS.ImageryLayer | null = null;
+  private fires: CesiumNS.PointPrimitiveCollection;
+  private probeMark: CesiumNS.PointPrimitiveCollection;
+  private wind: WindOverlay | null = null;
+  private host: HTMLElement;
   private refLayer: CesiumNS.ImageryLayer | null = null;
   private byId = new Map<string, { ev: CanonicalEvent; prim: CesiumNS.PointPrimitive | CesiumNS.Billboard }>();
   private selectedId: string | null = null;
@@ -126,6 +133,7 @@ export class GlobeController {
       contextOptions: { webgl: { alpha: false, preserveDrawingBuffer: false } },
     });
     this.viewer = viewer;
+    this.host = container;
     const scene = viewer.scene;
     scene.backgroundColor = C.Color.fromCssColorString('#080E18');
     if (scene.sun) scene.sun.show = false;
@@ -152,7 +160,9 @@ export class GlobeController {
     this.lines = scene.primitives.add(new C.PolylineCollection());
     this.quakes = scene.primitives.add(new C.PointPrimitiveCollection({ blendOption: C.BlendOption.TRANSLUCENT }));
     this.eonet = scene.primitives.add(new C.BillboardCollection({ scene }));
+    this.fires = scene.primitives.add(new C.PointPrimitiveCollection());
     this.overlay = scene.primitives.add(new C.PointPrimitiveCollection());
+    this.probeMark = scene.primitives.add(new C.PointPrimitiveCollection());
     this.drawGraticule();
     this.setBase(initial.base);
 
@@ -163,7 +173,15 @@ export class GlobeController {
     this.handler = new C.ScreenSpaceEventHandler(scene.canvas);
     this.handler.setInputAction((e: { position: CesiumNS.Cartesian2 }) => {
       const id = this.pickId(e.position);
-      cb.onPick(id);
+      let at: { lon: number; lat: number } | null = null;
+      if (!id) {
+        const c = viewer.camera.pickEllipsoid(e.position, scene.globe.ellipsoid);
+        if (c) {
+          const g = C.Cartographic.fromCartesian(c);
+          at = { lon: C.Math.toDegrees(g.longitude), lat: C.Math.toDegrees(g.latitude) };
+        }
+      }
+      cb.onPick(id, at);
     }, C.ScreenSpaceEventType.LEFT_CLICK);
     let raf = 0;
     this.handler.setInputAction((e: { endPosition: CesiumNS.Cartesian2 }) => {
@@ -182,6 +200,8 @@ export class GlobeController {
       cb.onCamera({ lon: C.Math.toDegrees(c.longitude), lat: C.Math.toDegrees(c.latitude), height: c.height });
     };
     this.removeListeners.push(viewer.camera.moveEnd.addEventListener(onMoveEnd));
+    viewer.camera.percentageChanged = 0.02;
+    this.removeListeners.push(viewer.camera.changed.addEventListener(() => this.wind?.refreshStatic()));
     const onLost = (ev: Event) => {
       ev.preventDefault();
       cb.onContextLost();
@@ -378,9 +398,111 @@ export class GlobeController {
     return this.byId.has(id);
   }
 
+  // ---------------- Phase 3: atmosphere ----------------
+
+  /** Wind particles from GFS u/v (null = off). */
+  setWind(field: { u: Float32Array; v: Float32Array } | null) {
+    if (!field) {
+      this.wind?.stop();
+      return;
+    }
+    if (!this.wind) {
+      const mobile = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+      this.wind = new WindOverlay(this.C, this.viewer, this.host, field.u, field.v, {
+        particles: mobile ? 1400 : 4000,
+        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      });
+    } else this.wind.setField(field.u, field.v);
+    this.wind.start();
+  }
+
+  /** 2 m temperature raster from GFS (°C), resampled bilinearly to 0.5° for display (null = off). */
+  async setTemperature(t: Float32Array | null) {
+    const C = this.C;
+    const layers = this.viewer.imageryLayers;
+    if (this.tempLayer) layers.remove(this.tempLayer, true);
+    this.tempLayer = null;
+    if (!t) return this.viewer.scene.requestRender();
+    const W = 720, Hh = 360;
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = Hh;
+    const g = cv.getContext('2d')!;
+    const img = g.createImageData(W, Hh);
+    const stops = TEMP_STOPS.map((s) => ({ v: s.v, c: [1, 3, 5].map((i) => parseInt(s.color.slice(i, i + 2), 16)) }));
+    for (let py = 0; py < Hh; py++) {
+      const lat = 90 - (py + 0.5) * 0.5;
+      for (let px = 0; px < W; px++) {
+        const lon = -180 + (px + 0.5) * 0.5;
+        const [val] = sampleUV(t, t, lon, lat);
+        let k = 0;
+        while (k < stops.length - 2 && val > stops[k + 1].v) k++;
+        const f = Math.min(1, Math.max(0, (val - stops[k].v) / (stops[k + 1].v - stops[k].v)));
+        const o = (py * W + px) * 4;
+        for (let ch = 0; ch < 3; ch++) img.data[o + ch] = stops[k].c[ch] + (stops[k + 1].c[ch] - stops[k].c[ch]) * f;
+        img.data[o + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    const provider = await C.SingleTileImageryProvider.fromUrl(cv.toDataURL('image/png'), {
+      rectangle: C.Rectangle.fromDegrees(-180, -90, 180, 90),
+      credit: new C.Credit('Temperature: NOAA GFS', false),
+    });
+    if (this.disposed) return;
+    const layer = new C.ImageryLayer(provider, {});
+    layer.alpha = 0.62;
+    layers.add(layer, 1);
+    this.tempLayer = layer;
+    this.viewer.scene.requestRender();
+  }
+
+  /** NASA GPM IMERG precipitation rate tiles for a GIBS date (null = off). */
+  setPrecip(date: string | null) {
+    const C = this.C;
+    const layers = this.viewer.imageryLayers;
+    if (this.precipLayer) layers.remove(this.precipLayer, true);
+    this.precipLayer = null;
+    if (date) {
+      const layer = new C.ImageryLayer(
+        new C.UrlTemplateImageryProvider({
+          url: `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate/default/${date}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png`,
+          maximumLevel: 6,
+          credit: new C.Credit('Precipitation: NASA GPM IMERG via GIBS', false),
+        }),
+        {},
+      );
+      layer.alpha = 0.85;
+      layers.add(layer, this.tempLayer ? 2 : 1);
+      this.precipLayer = layer;
+    }
+    this.viewer.scene.requestRender();
+  }
+
+  /** FIRMS hotspots: small points, size by fire radiative power. */
+  setFires(points: Array<{ lon: number; lat: number; frpMW: number | null }>) {
+    const C = this.C;
+    this.fires.removeAll();
+    const col = C.Color.fromCssColorString('#FF7A45');
+    for (const p of points)
+      this.fires.add({ position: C.Cartesian3.fromDegrees(p.lon, p.lat, 6000), pixelSize: 2 + Math.min(6, Math.sqrt(p.frpMW ?? 1)), color: col.withAlpha(0.8) });
+    this.viewer.scene.requestRender();
+  }
+
+  setProbe(p: { lon: number; lat: number } | null) {
+    const C = this.C;
+    this.probeMark.removeAll();
+    if (p) {
+      const pos = C.Cartesian3.fromDegrees(p.lon, p.lat, 8000);
+      this.probeMark.add({ position: pos, pixelSize: 9, color: C.Color.fromCssColorString('#4DE2BD'), outlineColor: C.Color.fromCssColorString('#080E18'), outlineWidth: 2 });
+      this.probeMark.add({ position: pos, pixelSize: 22, color: C.Color.TRANSPARENT, outlineColor: C.Color.fromCssColorString('#4DE2BD').withAlpha(0.5), outlineWidth: 1 });
+    }
+    this.viewer.scene.requestRender();
+  }
+
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.wind?.dispose();
     for (const r of this.removeListeners) r();
     this.handler.destroy();
     this.viewer.destroy();

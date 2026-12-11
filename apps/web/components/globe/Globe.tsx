@@ -15,7 +15,14 @@ declare global {
 
 type Status = 'loading' | 'ready' | 'no-webgl' | 'context-lost' | 'error';
 
-export function Globe({ events, onImagery }: { events: CanonicalEvent[]; onImagery?: (s: { ok: boolean; failedTiles: number; date: string | null }) => void }) {
+export type WeatherProps = {
+  wind: { u: Float32Array; v: Float32Array } | null;
+  temp: Float32Array | null;
+  precipDate: string | null;
+  fires: Array<{ lon: number; lat: number; frpMW: number | null }>;
+};
+
+export function Globe({ events, onImagery, weather }: { events: CanonicalEvent[]; onImagery?: (s: { ok: boolean; failedTiles: number; date: string | null }) => void; weather: WeatherProps }) {
   const host = useRef<HTMLDivElement>(null);
   const ctl = useRef<GlobeController | null>(null);
   // This component only ever renders in the browser (next/dynamic ssr:false), so WebGL can be probed up front.
@@ -45,7 +52,12 @@ export function Globe({ events, onImagery }: { events: CanonicalEvent[]; onImage
           C,
           host.current,
           {
-            onPick: (id) => useTerra.getState().select(id, false),
+            onPick: (id, at) => {
+              const st = useTerra.getState();
+              st.select(id, false);
+              // Empty-globe click probes conditions at that point when the Weather layer is on.
+              st.setProbe(!id && at && st.active.includes('weather') ? at : null);
+            },
             onHover: (id, x, y) => setTip(id ? { id, x, y } : null),
             onCamera: (cam) => useTerra.getState().setCamera(cam),
             onImageryStatus: (st) => onImageryRef.current?.(st),
@@ -77,6 +89,24 @@ export function Globe({ events, onImagery }: { events: CanonicalEvent[]; onImage
   useEffect(() => {
     ctl.current?.setEvents(events);
   }, [events, status]);
+
+  // Weather → layers (each only when its input identity changes).
+  useEffect(() => {
+    if (status === 'ready') ctl.current?.setWind(weather.wind);
+  }, [weather.wind, status]);
+  useEffect(() => {
+    if (status === 'ready') void ctl.current?.setTemperature(weather.temp);
+  }, [weather.temp, status]);
+  useEffect(() => {
+    if (status === 'ready') ctl.current?.setPrecip(weather.precipDate);
+  }, [weather.precipDate, status]);
+  useEffect(() => {
+    if (status === 'ready') ctl.current?.setFires(weather.fires);
+  }, [weather.fires, status]);
+  const probe = useTerra((s) => s.probe);
+  useEffect(() => {
+    if (status === 'ready') ctl.current?.setProbe(probe);
+  }, [probe, status]);
 
   // Store → viewer (base imagery, selection, fly-to).
   useEffect(() => {

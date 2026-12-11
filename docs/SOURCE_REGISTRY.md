@@ -24,8 +24,8 @@ Legend: ✅ verified by request · 🔑 needs credential (not verified) · 🔗 
 | ID | Provider / endpoint | Status | Access | Terms & attribution | Notes |
 |---|---|---|---|---|---|
 | `gibs` | NASA GIBS WMTS EPSG:3857 `best` — `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/…` | ✅ capabilities 6.5 MB, 14/14 wanted layers present; tiles 200, CORS `*` | Open, no key | NASA material; acknowledge "Imagery: NASA GIBS / EOSDIS". | Read date availability from capabilities (layer default dates on 2026-12-11 below). |
-| `open-meteo` | Open-Meteo forecast / marine / air-quality | ✅ 200, CORS `*` (forecast & AQ needed a retry from the build sandbox) | Open, no key | Data **CC BY 4.0**, attribution required. Free API is **non-commercial only**: < 10,000 calls/day, 5,000/hour, 600/min. | Point forecasts only; not a global vector feed (per guide). |
-| `nomads` | NOAA NOMADS GFS — `filter_gfs_1p00.pl` | ✅ GRIB2 156,334 bytes (run 2026-12-11 00Z, f000, 10 m U/V, 1.0°) | Open | U.S. Government public domain. | ⏳ Phase 3 wind field. Requires GRIB2 decode → tiled grid + metadata. Fixture saved. |
+| `open-meteo` | Open-Meteo forecast / marine / air-quality | ✅ 200, CORS `*` (forecast & AQ needed a retry from the build sandbox) | Open, no key | Data **CC BY 4.0**, attribution required. Free API is **non-commercial only**: < 10,000 calls/day, 5,000/hour, 600/min. | **In use (Phase 3)**: `/api/point` current conditions + air quality on click. Coords rounded to 0.05°, cached 15 min. Units passed through verbatim. |
+| `nomads` | NOAA NOMADS GFS — `filter_gfs_1p00.pl` | ✅ GRIB2 156,334 bytes (run 2026-12-11 00Z, f000, 10 m U/V, 1.0°) | Open | U.S. Government public domain. | **In use (Phase 3)**: `/api/fields/gfs` (u10, v10, t2m). Decoded in-Worker (D-016). Cached 1 h per isolate + 30 min edge. Fixtures: f000 u/v, f006 u/v/t + eccodes references. |
 | `copernicus` | Copernicus CDS — ERA5 monthly means | ✅ catalogue 200 ("ERA5 monthly averaged data on single levels from 1940 to present", CC-BY licence); 🔑 retrieval not verified | Account + licence acceptance | CC-BY; cite C3S/ECMWF. | ⏳ Phase 6, offline processing. |
 | `celestrak` | CelesTrak GP — `gp.php?GROUP={stations,weather,resource}&FORMAT=json` | ✅ 200, CORS `*` (stations, weather, resource) — sandbox connection timed out on first run, passed on rerun | Open, no key | Usage policy: GP data updates ~every 2 h; **repeat downloads within the window can return 403 and get the IP blocked**. Must be cached server-side, one download per cycle per group. | ⏳ Phase 4. OMM JSON (not TLE) supports 6+ digit catalog numbers. |
 | `naturalearth` | Natural Earth 1:110m admin-0 (GitHub GeoJSON) | ✅ 177 countries | Open | Public domain. Generalized; **not a legal boundary authority**. | Phase 6 regional filters. |
@@ -50,3 +50,9 @@ Legend: ✅ verified by request · 🔑 needs credential (not verified) · 🔗 
 | Coastlines_15m / Reference_Features_15m / Reference_Labels_15m | Level13 | png | static | — |
 
 Ranges contain gaps (capabilities list several intervals per layer). The app must request only listed dates and show "unavailable" otherwise.
+
+### Phase 3 additions (2026-12-11)
+| Layer / endpoint | Notes |
+|---|---|
+| GIBS `IMERG_Precipitation_Rate` (Level6 png, P1D) | Latest date from `/1.0.0/IMERG_Precipitation_Rate/default/GoogleMapsCompatible_Level6/all/all.xml` (2026-12-09 on 2026-12-11; the domain has gaps). Colormap `colormaps/v1.3/GPM_Precipitation_Rate.xml` (rain and snow 0.1 to ≥53 mm/hr). |
+| NASA FIRMS `VIIRS_NOAA20_NRT` world/1 day | Wired (`/api/fires`) but unverified. Blocked on key (K-012). |

@@ -75,8 +75,8 @@ test('layer toggles and magnitude filter change what is shown', async ({ page })
   await expect(page.getByRole('button', { name: /^Volcanoes/ })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => page.url()).toContain('volcanoes');
   // unavailable layers are honest, never toggled on
-  await page.getByRole('button', { name: /^Weather/ }).click();
-  await expect(page.getByRole('region', { name: 'Selected layer' })).toContainText('Phase 3');
+  await page.getByRole('button', { name: /^Satellites/ }).click();
+  await expect(page.getByRole('region', { name: 'Selected layer' })).toContainText('Phase 4');
 });
 
 test('time window switch refetches with a new range; playback runs and returns to live', async ({ page }) => {

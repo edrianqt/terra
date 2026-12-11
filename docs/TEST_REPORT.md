@@ -67,3 +67,29 @@ Defects found and fixed during the gate:
 |---|---|---|---|
 | Production `https://terra.edrian.dev` (Cloudflare Worker) | **34** | 0 | 11 |
 Command: `E2E_BASE_URL=https://terra.edrian.dev npx playwright test`. GitHub Actions CI on `main`: all steps green.
+
+---
+
+## Gate 3 — Fires & atmosphere · 2026-12-11 · PASSED (fires blocked on credential, K-012)
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | ✅ |
+| `eslint .` | ✅ 0 problems |
+| `npm test` (Vitest) | ✅ **57 / 57** (5 files) |
+| OpenNext Worker build + `wrangler dev` | ✅ `/api/fields/gfs` 200 (391,644 B), `/api/point` 200 |
+| E2E on Worker, 1440 / 768 / 390 | ✅ **49 passed**, 0 failed, 17 skipped by design. One Phase 2 assertion updated: Weather is now available, so the "unavailable layer" check uses Satellites (Phase 4) |
+
+**Fixture comparison vs source grid (guide gate):** the TypeScript GRIB2 decoder was compared to ECMWF eccodes 2.x on `gfs_00z_f000_10m_uv` and `gfs_00z_f006_uv10m_t2m`. Metadata (parameter, level, run, forecast hour, grid) matches. All sampled values (every 997th + last) match to 1e‑6, and min/max/mean match to 1e‑6. After int16 packing, every sample is within 0.005 (m/s, °C) of eccodes, with K→°C applied. Reference generator: `scripts/validate/grib_reference.py`.
+
+**Units and timestamps:** the field header carries run, forecast hour and valid time (UTC), and units per variable (`m/s`, `°C` with conversion note). The rail shows "GFS run … +N h · valid … Model forecast, not observations." Open-Meteo units are passed through verbatim. Precipitation is labelled as a 15‑min total. IMERG shows its date (latest in the GIBS domain, which has gaps).
+
+**Mobile fallback:** 1,400 particles on small or coarse-pointer screens (4,000 on desktop). Reduced motion gives static ticks that never animate (tested). Particle rendering is a 2D overlay and doesn't block globe input.
+
+**Failure states (tested):** GFS 503 → "GFS unavailable … No field is drawn", with 0 wind pixels. FIRMS without a key → explicit message, nothing drawn. `/api/point` and `/api/imagery/latest` reject bad input (400, allowlisted layers only).
+
+**Performance:** GFS decode + encode 9.4 ms/run in Node (K-013). Shell JS unchanged by Phase 3 code paths (weather modules load with the globe chunk).
+
+**Not done:** FIRMS live fixture comparison (no key, K-012).
+
+Screenshots: `docs/screenshots/phase-3/` (wind, temperature + precipitation at 1440/768/390).

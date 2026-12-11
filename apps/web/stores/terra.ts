@@ -19,6 +19,10 @@ type State = {
   flyToken: number;
   sheet: 'peek' | 'half' | 'full';
   drawerOpen: boolean;
+  wx: { wind: boolean; temp: boolean; precip: boolean };
+  probe: { lon: number; lat: number } | null;
+  setWx: (k: keyof State['wx'], on: boolean) => void;
+  setProbe: (p: State['probe']) => void;
   toggleLayer: (id: LayerId) => void;
   setFocus: (id: LayerId) => void;
   setBase: (b: BaseImagery) => void;
@@ -31,7 +35,7 @@ type State = {
   setCamera: (c: Camera) => void;
   setSheet: (s: State['sheet']) => void;
   setDrawer: (o: boolean) => void;
-  hydrate: (p: Partial<Pick<State, 'active' | 'base' | 'window' | 'minMag' | 'selectedId' | 'camera' | 'focusLayer'>>) => void;
+  hydrate: (p: Partial<Pick<State, 'active' | 'base' | 'window' | 'minMag' | 'selectedId' | 'camera' | 'focusLayer' | 'wx'>>) => void;
 };
 
 export const useTerra = create<State>((set) => ({
@@ -48,6 +52,10 @@ export const useTerra = create<State>((set) => ({
   flyToken: 0,
   sheet: 'peek',
   drawerOpen: false,
+  wx: { wind: true, temp: false, precip: false },
+  probe: null,
+  setWx: (k, on) => set((s) => ({ wx: { ...s.wx, [k]: on } })),
+  setProbe: (probe) => set((s) => ({ probe, sheet: probe ? 'half' : s.sheet })),
   toggleLayer: (id) =>
     set((s) => {
       const on = s.active.includes(id);
