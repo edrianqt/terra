@@ -1,0 +1,52 @@
+'use client';
+import { useEffect, useRef } from 'react';
+import { LAYERS, BASES, WINDOWS, type BaseImagery, type LayerId, type TimeWindow } from './layers';
+import { useTerra } from '@/stores/terra';
+
+const ids = new Set(LAYERS.map((l) => l.id));
+
+/** Read view state from the URL once, then mirror it back (replaceState, debounced) so any view is shareable. */
+export function useUrlState() {
+  const hydrated = useRef(false);
+  useEffect(() => {
+    const p = new URLSearchParams(location.search);
+    const patch: Parameters<ReturnType<typeof useTerra.getState>['hydrate']>[0] = {};
+    const layers = p.get('layers')?.split(',').filter((x): x is LayerId => ids.has(x as LayerId));
+    if (layers?.length) {
+      patch.active = layers;
+      patch.focusLayer = layers[0];
+    }
+    const b = p.get('base');
+    if (b && b in BASES) patch.base = b as BaseImagery;
+    const w = p.get('w');
+    if (w && w in WINDOWS) patch.window = w as TimeWindow;
+    const m = Number(p.get('minmag'));
+    if (Number.isFinite(m) && m > 0 && m <= 9) patch.minMag = m;
+    const sel = p.get('sel');
+    if (sel && sel.length < 80) patch.selectedId = sel;
+    const cam = p.get('cam')?.split(',').map(Number);
+    if (cam?.length === 3 && cam.every(Number.isFinite) && Math.abs(cam[1]) <= 90) patch.camera = { lon: cam[0], lat: cam[1], height: Math.max(1000, cam[2]) };
+    useTerra.getState().hydrate(patch);
+    hydrated.current = true;
+
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const unsub = useTerra.subscribe((s) => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const q = new URLSearchParams();
+        q.set('layers', s.active.join(','));
+        if (s.base !== 'relief') q.set('base', s.base);
+        q.set('w', s.window);
+        if (s.minMag > 0) q.set('minmag', String(s.minMag));
+        if (s.selectedId) q.set('sel', s.selectedId);
+        if (s.camera) q.set('cam', `${s.camera.lon.toFixed(3)},${s.camera.lat.toFixed(3)},${Math.round(s.camera.height)}`);
+        const next = `${location.pathname}?${q.toString().replaceAll('%2C', ',').replaceAll('%3A', ':')}`;
+        if (next !== location.pathname + location.search) history.replaceState(history.state, '', next);
+      }, 400);
+    });
+    return () => {
+      unsub();
+      clearTimeout(t);
+    };
+  }, []);
+}

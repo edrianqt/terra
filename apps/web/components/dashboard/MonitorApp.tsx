@@ -1,0 +1,135 @@
+'use client';
+import { use, useEffect, useMemo, useState } from 'react';
+import { browser } from 'react-dom';
+import dynamic from 'next/dynamic';
+import { Header } from './Header';
+import { Boundary } from '@/components/Boundary';
+import { LayerRail } from './LayerRail';
+import { Inspector } from './Inspector';
+import { EventList } from './EventList';
+import { Timeline } from '@/components/timeline/Timeline';
+import { useEventsQuery, useVisibleEvents } from '@/lib/useEvents';
+import { useUrlState } from '@/lib/urlState';
+import { useTerra } from '@/stores/terra';
+import { WINDOWS, layerById, layerForCategory } from '@/lib/layers';
+import { mergeQueries } from '@/lib/mergeQueries';
+import { fmtAgo } from '@/lib/format';
+
+// Cesium is large: load the globe client-side only, after the shell renders.
+const Globe = dynamic(() => import('@/components/globe/Globe').then((m) => m.Globe), {
+  ssr: false,
+  loading: () => <div className="globe-wrap"><div className="globe-msg">Loading globe…</div></div>,
+});
+
+export function MonitorApp() {
+  // Live data, the current time and the URL only exist in the browser; the server renders <MonitorShell/>.
+  use(browser('The monitor reads live feeds, the current time and the shared view from the URL.'));
+  useUrlState();
+  const win = useTerra((s) => s.window);
+  const active = useTerra((s) => s.active);
+  const minMag = useTerra((s) => s.minMag);
+  const cursor = useTerra((s) => s.cursor);
+  const selectedId = useTerra((s) => s.selectedId);
+  const sheet = useTerra((s) => s.sheet);
+  const setSheet = useTerra((s) => s.setSheet);
+  const drawerOpen = useTerra((s) => s.drawerOpen);
+  const setDrawer = useTerra((s) => s.setDrawer);
+  const wantEonet = active.some((a) => a !== 'earthquakes' && a !== 'imagery' && layerById[a].categories.length > 0);
+  const qq = useEventsQuery(win, 'quakes', active.includes('earthquakes'));
+  const qe = useEventsQuery(win, 'eonet', wantEonet);
+  const q = useMemo(() => mergeQueries([active.includes('earthquakes') ? qq : null, wantEonet ? qe : null]), [qq, qe, active, wantEonet]);
+  const visible = useVisibleEvents(q.data?.data, active, minMag, cursor);
+  const [imagery, setImagery] = useState<{ ok: boolean; failedTiles: number; date: string | null } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000); // keep "x min ago" labels and the histogram range fresh
+    return () => clearInterval(t);
+  }, []);
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const e of q.data?.data ?? []) {
+      if (e.category === 'earthquakes' && minMag > 0 && (e.magnitude ?? -9) < minMag) continue;
+      c[e.category] = (c[e.category] ?? 0) + 1;
+    }
+    return c;
+  }, [q.data, minMag]);
+
+  const visibleByCategory = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const e of visible) c[e.category] = (c[e.category] ?? 0) + 1;
+    return c;
+  }, [visible]);
+
+  const selected = useMemo(() => q.data?.data.find((e) => e.id === selectedId) ?? null, [q.data, selectedId]);
+  // A shared link may point to an event that has aged out of the window.
+  const missingSelection = !!selectedId && !!q.data && !selected;
+
+  const histogram = useMemo(() => {
+    const bins = 48;
+    const h = new Array(bins).fill(0);
+    const span = WINDOWS[win].ms;
+    const start = now - span;
+    const cats = new Set(active);
+    for (const e of q.data?.data ?? []) {
+      const l = layerForCategory(e.category);
+      if (!l || !cats.has(l)) continue;
+      const i = Math.floor(((Date.parse(e.validFrom ?? e.observedAt) - start) / span) * bins);
+      if (i >= 0 && i < bins) h[i]++;
+    }
+    return h;
+  }, [q.data, win, active, now]);
+
+  const providers = q.data?.providers ?? [];
+  const anyStale = providers.some((p) => p.stale || !p.ok);
+  const status = q.isError && !q.data ? (
+    <span className="tag bad">Feeds unavailable</span>
+  ) : !q.data ? (
+    <span className="tag">Connecting…</span>
+  ) : (
+    <span className={`tag ${anyStale ? 'warn' : 'live'}`} title={providers.map((p) => `${p.provider.toUpperCase()}: ${p.ok ? 'ok' : p.error} · fetched ${p.fetchedAt ?? 'never'}`).join('\n')}>
+      <i aria-hidden className="pulse" />
+      {anyStale ? 'Degraded' : 'Live'} · updated {fmtAgo(q.data.fetchedAt)}
+    </span>
+  );
+
+  return (
+    <div className="app" data-sheet={sheet} data-drawer={drawerOpen ? 'open' : 'closed'}>
+      <Header view="Global monitor" current="/" status={status} />
+      <aside className="panel rail" aria-label="Data layers and filters" id="rail">
+        <button className="drawer-close icon-btn" aria-label="Close layers" onClick={() => setDrawer(false)}>×</button>
+        <LayerRail counts={counts} all={q.data?.data} />
+      </aside>
+      <main className="stage" aria-label="Globe">
+        <Globe events={visible} onImagery={setImagery} />
+        <button className="layers-fab btn" aria-controls="rail" aria-expanded={drawerOpen} onClick={() => setDrawer(true)}>Layers</button>
+        <div className="stage-notes" aria-live="polite">
+          {q.data?.warnings.filter((w) => w.code !== 'non-earthquake-excluded').map((w) => (
+            <p key={w.code + w.provider} className={`note ${w.code === 'stale' || w.code === 'unavailable' ? 'warn' : ''}`}>
+              {w.provider.toUpperCase()}: {w.message}
+            </p>
+          ))}
+          {q.isError && q.data && <p className="note warn">Refresh failed ({String(q.error.message)}). Showing the last successful update from {fmtAgo(q.data.fetchedAt)}.</p>}
+          {imagery && !imagery.ok && <p className="note warn">Imagery tiles failed to load ({imagery.failedTiles}). Showing the plain globe; event data is unaffected.</p>}
+          {missingSelection && <p className="note">The shared event is outside the current time window.</p>}
+        </div>
+        <p className="disclaimer">Informational visualization, not an official warning system. For emergencies, follow your national agency.</p>
+      </main>
+      <aside className="panel inspector" aria-label="Inspector and event list">
+        <button className="sheet-handle" aria-label={sheet === 'peek' ? 'Expand panel' : 'Collapse panel'} onClick={() => setSheet(sheet === 'peek' ? 'half' : sheet === 'half' ? 'full' : 'peek')}>
+          <span />
+        </button>
+        <Boundary label="Inspector" resetKey={selectedId}>
+          <Inspector selected={selected} providers={providers} visibleByCategory={visibleByCategory} />
+        </Boundary>
+        <Boundary label="Event list">
+          <EventList events={visible} />
+        </Boundary>
+      </aside>
+      <footer className="panel timeline-bar">
+        <Timeline histogram={histogram} />
+      </footer>
+      {drawerOpen && <div className="scrim" onClick={() => setDrawer(false)} aria-hidden />}
+    </div>
+  );
+}

@@ -1,0 +1,14 @@
+{
+  "name": "terra",
+  "private": true,
+  "description": "TERRA — Earth Intelligence. Interactive planetary monitoring with CesiumJS.",
+  "workspaces": ["apps/web", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "test": "npm run test -w apps/web",
+    "e2e": "npm run e2e -w apps/web",
+    "smoke": "NODE_USE_ENV_PROXY=1 node scripts/acquire/smoke.mjs"
+  },
+  "engines": { "node": ">=22.12" }
+}

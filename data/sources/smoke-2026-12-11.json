@@ -1,0 +1,705 @@
+{
+  "generatedAt": "2026-12-11T04:15:53.483Z",
+  "node": "v22.23.5",
+  "passed": 27,
+  "failed": 0,
+  "skipped": 3,
+  "results": [
+    {
+      "id": "usgs.all_day",
+      "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson",
+      "ok": true,
+      "status": 200,
+      "ms": 209,
+      "bytes": 179370,
+      "contentType": "application/json; charset=utf-8",
+      "cors": "*",
+      "cacheControl": "public, max-age=60",
+      "lastModified": "Fri, 11 Dec 2026 04:15:08 GMT",
+      "attempts": 1,
+      "summary": "252 events, generated 2026-12-11T04:15:08.000Z",
+      "schema": {
+        "metadata": [
+          "generated",
+          "url",
+          "title",
+          "status",
+          "api",
+          "count"
+        ],
+        "properties": [
+          "mag",
+          "place",
+          "time",
+          "updated",
+          "tz",
+          "url",
+          "detail",
+          "felt",
+          "cdi",
+          "mmi",
+          "alert",
+          "status",
+          "tsunami",
+          "sig",
+          "net",
+          "code",
+          "ids",
+          "sources",
+          "types",
+          "nst",
+          "dmin",
+          "rms",
+          "gap",
+          "magType",
+          "type",
+          "title"
+        ],
+        "coordinates": "[lon, lat, depthKm]"
+      },
+      "fixture": "data/fixtures/usgs/2026-12-11_all_day.geojson",
+      "sample": {
+        "id": "ci41588656",
+        "mag": 0.3,
+        "magType": "ml",
+        "time": 1796961965490,
+        "updated": 1796962166968,
+        "coords": [
+          -116.8015,
+          33.569,
+          6.04
+        ]
+      }
+    },
+    {
+      "id": "usgs.all_week",
+      "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson",
+      "ok": true,
+      "status": 200,
+      "ms": 73,
+      "bytes": 344869,
+      "contentType": "application/json; charset=utf-8",
+      "cors": "*",
+      "cacheControl": "public, max-age=60",
+      "lastModified": "Fri, 11 Dec 2026 04:15:15 GMT",
+      "attempts": 1,
+      "summary": "485 M2.5+ events in 7 days",
+      "fixture": "data/fixtures/usgs/2026-12-11_2.5_week.geojson"
+    },
+    {
+      "id": "eonet.events.open",
+      "url": "https://eonet.gsfc.nasa.gov/api/v3/events/geojson?status=open",
+      "ok": true,
+      "status": 200,
+      "ms": 638,
+      "bytes": 8787095,
+      "contentType": "application/rss+xml; charset=utf-8",
+      "cors": "*",
+      "cacheControl": "no-cache, private",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "7989 open features; geometry {\"Point\":7968,\"LineString\":21}",
+      "categories": {
+        "wildfires": 7203,
+        "severeStorms": 42,
+        "seaLakeIce": 712,
+        "volcanoes": 32
+      },
+      "schema": {
+        "properties": [
+          "id",
+          "title",
+          "description",
+          "link",
+          "closed",
+          "date",
+          "magnitudeValue",
+          "magnitudeUnit",
+          "categories",
+          "sources"
+        ]
+      },
+      "fixture": "data/fixtures/eonet/2026-12-11_events_open.geojson"
+    },
+    {
+      "id": "eonet.events.json",
+      "url": "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=50",
+      "ok": true,
+      "status": 200,
+      "ms": 61,
+      "bytes": 41337,
+      "contentType": "application/rss+xml; charset=utf-8",
+      "cors": "*",
+      "cacheControl": "no-cache, private",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "50 events (limit 50), 2 with geometry history",
+      "fixture": "data/fixtures/eonet/2026-12-11_events_open_50.json"
+    },
+    {
+      "id": "eonet.categories",
+      "url": "https://eonet.gsfc.nasa.gov/api/v3/categories",
+      "ok": true,
+      "status": 200,
+      "ms": 61,
+      "bytes": 4469,
+      "contentType": "application/rss+xml; charset=utf-8",
+      "cors": "*",
+      "cacheControl": "no-cache, private",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "drought,dustHaze,earthquakes,floods,landslides,manmade,seaLakeIce,severeStorms,snow,tempExtremes,volcanoes,waterColor,wildfires",
+      "fixture": "data/fixtures/eonet/2026-12-11_categories.json"
+    },
+    {
+      "id": "eonet.sources",
+      "url": "https://eonet.gsfc.nasa.gov/api/v3/sources",
+      "ok": true,
+      "status": 200,
+      "ms": 60,
+      "bytes": 6630,
+      "contentType": "application/rss+xml; charset=utf-8",
+      "cors": "*",
+      "cacheControl": "no-cache, private",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "33 sources",
+      "fixture": "data/fixtures/eonet/2026-12-11_sources.json"
+    },
+    {
+      "id": "firms.area",
+      "ok": null,
+      "skipped": "FIRMS_MAP_KEY not set — credential required (https://firms.modaps.eosdis.nasa.gov/api/map_key/)"
+    },
+    {
+      "id": "firms.api_root",
+      "url": "https://firms.modaps.eosdis.nasa.gov/api/",
+      "ok": true,
+      "status": 200,
+      "ms": 407,
+      "bytes": 6049,
+      "contentType": "text/html; charset=UTF-8",
+      "cors": "*",
+      "cacheControl": "no-cache",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "reachable (text/html; charset=UTF-8)"
+    },
+    {
+      "id": "nhc.current_storms",
+      "url": "https://www.nhc.noaa.gov/CurrentStorms.json",
+      "ok": true,
+      "status": 200,
+      "ms": 479,
+      "bytes": 24,
+      "contentType": "application/json",
+      "cors": null,
+      "cacheControl": "max-age=300",
+      "lastModified": "Thu, 12 Nov 2026 23:24:01 GMT",
+      "attempts": 1,
+      "summary": "0 active NHC storms",
+      "fixture": "data/fixtures/nhc/2026-12-11_CurrentStorms.json"
+    },
+    {
+      "id": "ibtracs.active_csv",
+      "url": "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.ACTIVE.list.v04r01.csv",
+      "ok": true,
+      "status": 200,
+      "ms": 392,
+      "bytes": 21249,
+      "contentType": "text/csv",
+      "cors": "*",
+      "cacheControl": null,
+      "lastModified": "Sun, 06 Dec 2026 14:51:05 GMT",
+      "attempts": 1,
+      "summary": "40 rows; 174 columns",
+      "header": [
+        "SID",
+        "SEASON",
+        "NUMBER",
+        "BASIN",
+        "SUBBASIN",
+        "NAME",
+        "ISO_TIME",
+        "NATURE",
+        "LAT",
+        "LON",
+        "WMO_WIND",
+        "WMO_PRES",
+        "WMO_AGENCY",
+        "TRACK_TYPE",
+        "DIST2LAND",
+        "LANDFALL",
+        "IFLAG",
+        "USA_AGENCY",
+        "USA_ATCF_ID",
+        "USA_LAT",
+        "USA_LON",
+        "USA_RECORD",
+        "USA_STATUS",
+        "USA_WIND"
+      ],
+      "units": [
+        " ",
+        "Year",
+        " ",
+        " ",
+        " ",
+        " ",
+        " ",
+        " ",
+        "degrees_north",
+        "degrees_east",
+        "kts",
+        "mb",
+        " ",
+        " ",
+        "km",
+        "km",
+        " ",
+        " ",
+        " ",
+        "degrees_north",
+        "degrees_east",
+        " ",
+        " ",
+        "kts"
+      ],
+      "fixture": "data/fixtures/ibtracs/2026-12-11_ACTIVE_head.csv"
+    },
+    {
+      "id": "ibtracs.last3years_csv",
+      "url": "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.last3years.list.v04r01.csv",
+      "ok": true,
+      "status": 200,
+      "ms": 609,
+      "bytes": 11915939,
+      "contentType": "text/csv",
+      "cors": "*",
+      "cacheControl": null,
+      "lastModified": "Sun, 06 Dec 2026 14:51:36 GMT",
+      "attempts": 1,
+      "summary": "11.9 MB"
+    },
+    {
+      "id": "pagasa.home",
+      "url": "https://www.pagasa.dost.gov.ph/",
+      "ok": true,
+      "status": 200,
+      "ms": 2902,
+      "bytes": 1853313,
+      "contentType": "text/html; charset=UTF-8",
+      "cors": null,
+      "cacheControl": "no-cache, private",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "reachable (text/html; charset=UTF-8); no documented public machine-readable cyclone feed found — link only"
+    },
+    {
+      "id": "phivolcs.home",
+      "url": "https://www.phivolcs.dost.gov.ph/",
+      "ok": true,
+      "status": 200,
+      "ms": 1161,
+      "bytes": 157707,
+      "contentType": "text/html; charset=UTF-8",
+      "cors": null,
+      "cacheControl": null,
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "reachable (text/html; charset=UTF-8) — link only"
+    },
+    {
+      "id": "hazardhunter.home",
+      "url": "https://hazardhunter.georisk.gov.ph/",
+      "ok": true,
+      "status": 200,
+      "ms": 2120,
+      "bytes": 33895,
+      "contentType": "text/html; charset=UTF-8",
+      "cors": null,
+      "cacheControl": "private, must-revalidate",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "reachable (text/html; charset=UTF-8) — link only"
+    },
+    {
+      "id": "gibs.wmts_capabilities_3857",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml",
+      "ok": true,
+      "status": 200,
+      "ms": 450,
+      "bytes": 6475353,
+      "contentType": "text/xml; charset=UTF-8",
+      "cors": "*",
+      "cacheControl": "public, max-age=1800",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "6.5 MB; 14/14 wanted layers present",
+      "missingLayers": [],
+      "layers": {
+        "MODIS_Combined_Value_Added_AOD": {
+          "formats": [
+            "image/png"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level6",
+          "timeDefault": "2026-12-09",
+          "timeExtent": [
+            "2026-07-23/2026-11-30/P1D",
+            "2026-12-03/2026-12-09/P1D"
+          ]
+        },
+        "VIIRS_Black_Marble": {
+          "formats": [
+            "image/png"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level8",
+          "timeDefault": "2016-01-01",
+          "timeExtent": [
+            "2012-01-01/2012-01-01/P1Y",
+            "2016-01-01/2016-01-01/P1Y"
+          ]
+        },
+        "BlueMarble_NextGeneration": {
+          "formats": [
+            "image/jpeg"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level8",
+          "timeDefault": null,
+          "timeExtent": []
+        },
+        "BlueMarble_ShadedRelief_Bathymetry": {
+          "formats": [
+            "image/jpeg"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level8",
+          "timeDefault": null,
+          "timeExtent": []
+        },
+        "Coastlines_15m": {
+          "formats": [
+            "image/png"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level13",
+          "timeDefault": null,
+          "timeExtent": []
+        },
+        "MODIS_Aqua_CorrectedReflectance_TrueColor": {
+          "formats": [
+            "image/jpeg"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level9",
+          "timeDefault": "2026-12-11",
+          "timeExtent": [
+            "2002-09-14/2022-03-31/P1D",
+            "2022-04-17/2026-12-11/P1D"
+          ]
+        },
+        "MODIS_Terra_CorrectedReflectance_TrueColor": {
+          "formats": [
+            "image/jpeg"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level9",
+          "timeDefault": "2026-12-02",
+          "timeExtent": [
+            "2025-08-10/2025-11-08/P1D",
+            "2025-11-10/2026-12-02/P1D"
+          ]
+        },
+        "VIIRS_NOAA20_CorrectedReflectance_TrueColor": {
+          "formats": [
+            "image/jpeg"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level9",
+          "timeDefault": "2026-12-11",
+          "timeExtent": [
+            "2020-01-02/2022-01-12/P1D",
+            "2022-01-14/2026-12-11/P1D"
+          ]
+        },
+        "VIIRS_NOAA21_CorrectedReflectance_TrueColor": {
+          "formats": [
+            "image/jpeg"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level9",
+          "timeDefault": "2026-12-11",
+          "timeExtent": [
+            "2024-01-16/2024-02-26/P1D",
+            "2024-02-29/2026-12-11/P1D"
+          ]
+        },
+        "VIIRS_SNPP_CorrectedReflectance_TrueColor": {
+          "formats": [
+            "image/jpeg"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level9",
+          "timeDefault": "2026-11-02",
+          "timeExtent": [
+            "2026-04-30/2026-07-10/P1D",
+            "2026-07-16/2026-11-02/P1D"
+          ]
+        },
+        "IMERG_Precipitation_Rate": {
+          "formats": [
+            "image/png"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level6",
+          "timeDefault": "2026-12-09",
+          "timeExtent": [
+            "2026-02-12/2026-05-24/P1D",
+            "2026-05-27/2026-12-09/P1D"
+          ]
+        },
+        "Reference_Features_15m": {
+          "formats": [
+            "image/png"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level13",
+          "timeDefault": null,
+          "timeExtent": []
+        },
+        "Reference_Labels_15m": {
+          "formats": [
+            "image/png"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level13",
+          "timeDefault": null,
+          "timeExtent": []
+        },
+        "GHRSST_L4_MUR25_Sea_Surface_Temperature": {
+          "formats": [
+            "image/png"
+          ],
+          "tileMatrixSet": "GoogleMapsCompatible_Level6",
+          "timeDefault": "2026-12-09",
+          "timeExtent": [
+            "2025-10-21/2025-10-22/P1D",
+            "2025-10-24/2026-12-09/P1D"
+          ]
+        }
+      },
+      "fixture": "data/fixtures/gibs/2026-12-11_capabilities_3857_subset.json"
+    },
+    {
+      "id": "gibs.tile_truecolor",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/2026-12-11/GoogleMapsCompatible_Level9/2/1/3.jpg",
+      "ok": true,
+      "status": 200,
+      "ms": 182,
+      "bytes": 3461,
+      "contentType": "image/jpeg",
+      "cors": "*",
+      "cacheControl": "max-age=0, no-store, no-cache, must-revalidate",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "image/jpeg 3461 bytes"
+    },
+    {
+      "id": "gibs.tile_bluemarble",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/1/0/1.jpeg",
+      "ok": true,
+      "status": 200,
+      "ms": 408,
+      "bytes": 16711,
+      "contentType": "image/jpeg",
+      "cors": "*",
+      "cacheControl": "public, max-age=259200",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "image/jpeg 16711 bytes"
+    },
+    {
+      "id": "openmeteo.forecast",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=14.5995&longitude=120.9842&current=temperature_2m,wind_speed_10m,wind_direction_10m,precipitation,pressure_msl&hourly=temperature_2m&forecast_days=1&timezone=UTC",
+      "ok": true,
+      "status": 200,
+      "ms": 327,
+      "bytes": 1179,
+      "contentType": "application/json; charset=utf-8",
+      "cors": "*",
+      "cacheControl": null,
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "current @ 2026-12-11T04:15 UTC, units {\"time\":\"iso8601\",\"interval\":\"seconds\",\"temperature_2m\":\"°C\",\"wind_speed_10m\":\"km/h\",\"wind_direction_10m\":\"°\",\"precipitation\":\"mm\",\"pressure_msl\":\"hPa\"}",
+      "fixture": "data/fixtures/open-meteo/2026-12-11_forecast_manila.json"
+    },
+    {
+      "id": "openmeteo.marine",
+      "url": "https://marine-api.open-meteo.com/v1/marine?latitude=14.0&longitude=121.0&current=wave_height,wave_direction,wave_period,sea_surface_temperature&timezone=UTC",
+      "ok": true,
+      "status": 200,
+      "ms": 663,
+      "bytes": 458,
+      "contentType": "application/json; charset=utf-8",
+      "cors": "*",
+      "cacheControl": null,
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "current @ 2026-12-11T04:15; units {\"time\":\"iso8601\",\"interval\":\"seconds\",\"wave_height\":\"m\",\"wave_direction\":\"°\",\"wave_period\":\"s\",\"sea_surface_temperature\":\"°C\"}",
+      "fixture": "data/fixtures/open-meteo/2026-12-11_marine_ph.json"
+    },
+    {
+      "id": "openmeteo.air_quality",
+      "url": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=14.5995&longitude=120.9842&current=pm2_5,pm10,us_aqi,european_aqi&timezone=UTC",
+      "ok": true,
+      "status": 200,
+      "ms": 677,
+      "bytes": 402,
+      "contentType": "application/json; charset=utf-8",
+      "cors": "*",
+      "cacheControl": null,
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "current @ 2026-12-11T04:00; units {\"time\":\"iso8601\",\"interval\":\"seconds\",\"pm2_5\":\"μg/m³\",\"pm10\":\"μg/m³\",\"us_aqi\":\"USAQI\",\"european_aqi\":\"EAQI\"}",
+      "fixture": "data/fixtures/open-meteo/2026-12-11_air_quality_manila.json"
+    },
+    {
+      "id": "nomads.gfs_dir",
+      "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.20261211/",
+      "ok": true,
+      "status": 200,
+      "ms": 482,
+      "bytes": 2180,
+      "contentType": "text/html;charset=ISO-8859-1",
+      "cors": null,
+      "cacheControl": "no-cache, private, max-age=14400, no-cache",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "runs available today: 00",
+      "runs": [
+        "00"
+      ]
+    },
+    {
+      "id": "nomads.gfs_filter_10m_uv",
+      "url": "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_1p00.pl?dir=%2Fgfs.20261211%2F00%2Fatmos&file=gfs.t00z.pgrb2.1p00.f000&var_UGRD=on&var_VGRD=on&lev_10_m_above_ground=on",
+      "ok": true,
+      "status": 200,
+      "ms": 414,
+      "bytes": 156334,
+      "contentType": "application/octet-stream",
+      "cors": null,
+      "cacheControl": "no-cache, private, max-age=14400",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "GRIB2 156334 bytes (run 20261211 00Z, f000, 10 m U/V, 1.0°)",
+      "fixture": "data/fixtures/nomads/2026-12-11_gfs_00z_f000_10m_uv_1p00.grib2"
+    },
+    {
+      "id": "copernicus.cds_catalogue",
+      "url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-era5-single-levels-monthly-means",
+      "ok": true,
+      "status": 200,
+      "ms": 855,
+      "bytes": 7841,
+      "contentType": "application/json",
+      "cors": "*",
+      "cacheControl": "public, max-age=180, stale-while-revalidate=60",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "ERA5 monthly averaged data on single levels from 1940 to present; licence [\"CC-BY licence\"]"
+    },
+    {
+      "id": "copernicus.cds_retrieve",
+      "ok": null,
+      "skipped": "CDS_API_KEY not set — account and dataset licence acceptance required"
+    },
+    {
+      "id": "celestrak.stations",
+      "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=json",
+      "ok": true,
+      "status": 200,
+      "ms": 3361,
+      "bytes": 7628,
+      "contentType": "application/json; charset=UTF-8",
+      "cors": "*",
+      "cacheControl": null,
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "18 GP records; ISS epoch 2026-12-10T20:56:53.892672",
+      "schema": [
+        "OBJECT_NAME",
+        "OBJECT_ID",
+        "EPOCH",
+        "MEAN_MOTION",
+        "ECCENTRICITY",
+        "INCLINATION",
+        "RA_OF_ASC_NODE",
+        "ARG_OF_PERICENTER",
+        "MEAN_ANOMALY",
+        "EPHEMERIS_TYPE",
+        "CLASSIFICATION_TYPE",
+        "NORAD_CAT_ID",
+        "ELEMENT_SET_NO",
+        "REV_AT_EPOCH",
+        "BSTAR",
+        "MEAN_MOTION_DOT",
+        "MEAN_MOTION_DDOT"
+      ],
+      "fixture": "data/fixtures/celestrak/2026-12-11_stations_gp.json"
+    },
+    {
+      "id": "celestrak.weather",
+      "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=json",
+      "ok": true,
+      "status": 200,
+      "ms": 1982,
+      "bytes": 31081,
+      "contentType": "application/json; charset=UTF-8",
+      "cors": "*",
+      "cacheControl": null,
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "75 GP records",
+      "fixture": "data/fixtures/celestrak/2026-12-11_weather_gp.json"
+    },
+    {
+      "id": "celestrak.resource",
+      "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=resource&FORMAT=json",
+      "ok": true,
+      "status": 200,
+      "ms": 843,
+      "bytes": 69361,
+      "contentType": "application/json; charset=UTF-8",
+      "cors": "*",
+      "cacheControl": null,
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "166 GP records (Earth resources)",
+      "fixture": "data/fixtures/celestrak/2026-12-11_resource_gp.json"
+    },
+    {
+      "id": "naturalearth.countries_110m",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson",
+      "ok": true,
+      "status": 200,
+      "ms": 225,
+      "bytes": 838726,
+      "contentType": "text/plain; charset=utf-8",
+      "cors": "*",
+      "cacheControl": "max-age=300",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "177 countries (1:110m)"
+    },
+    {
+      "id": "cesium.ion",
+      "ok": null,
+      "skipped": "CESIUM_ION_TOKEN not set — optional; app uses ellipsoid + GIBS imagery without it"
+    },
+    {
+      "id": "gebco.wms_capabilities",
+      "url": "https://wms.gebco.net/mapserv?request=GetCapabilities&service=WMS&version=1.3.0",
+      "ok": true,
+      "status": 200,
+      "ms": 991,
+      "bytes": 24420,
+      "contentType": "text/xml; charset=UTF-8",
+      "cors": "*",
+      "cacheControl": "max-age=2630000, public",
+      "lastModified": null,
+      "attempts": 1,
+      "summary": "WMS layers: WMS, GEBCO_Grid, GEBCO_LATEST_SUB_ICE_TOPO, default, GEBCO_LATEST_SUB_ICE_TOPO, GEBCO_LATEST, default, GEBCO_LATEST, GEBCO_LATEST_2_sub_ice_topo, default, GEBCO_LATEST_2_sub_ice_topo, GEBCO_LATEST_2"
+    }
+  ]
+}

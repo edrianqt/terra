@@ -1,0 +1,52 @@
+# SOURCE_REGISTRY.md
+
+Every upstream TERRA reads from, with access, terms, attribution, cadence and integration notes.
+Status is from the Phase 0 smoke test (`npm run smoke`, report `data/sources/smoke-2026-12-11.json`) run 2026-12-11 ~04:15 UTC.
+Polling intervals are TERRA's proposed defaults, not provider guarantees.
+
+Legend: ✅ verified by request · 🔑 needs credential (not verified) · 🔗 link-only · ⏳ later phase
+
+## Event feeds
+
+| ID | Provider / endpoint | Status | Access | Terms & attribution | TERRA cadence | Notes |
+|---|---|---|---|---|---|---|
+| `usgs` | USGS Earthquake Hazards — `https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/{all_hour,all_day,2.5_week,…}.geojson` | ✅ 200, CORS `*`, 252 events in all_day | Open, no key | USGS-authored data is U.S. Public Domain. Credit requested: "U.S. Geological Survey". | Poll 60 s (server cache 60 s) | Coordinates `[lon, lat, depthKm]`. `time`/`updated` are epoch ms UTC. Events are **revised** (`updated` changes, `status` automatic→reviewed); upsert by `id`. `ids` lists merged IDs from other networks. |
+| `eonet` | NASA EONET v3 — `https://eonet.gsfc.nasa.gov/api/v3/events/geojson?status=open` | ✅ 200, CORS `*`, 7,989 features / 7,271 events | Open, no key | NASA material, not copyrighted. Acknowledge NASA as the source. Each event carries its own upstream sources (GDACS, IRWIN, JTWC, NATICE, SIVolcano…), which are linked. | Poll 15 min (server cache 15 min) | GeoJSON feed = **one feature per geometry observation**. Group by `id` to keep history. Points have `date`, `magnitudeValue`, `magnitudeUnit` (acres, NM², kts). LineStrings (icebergs) have `geometryDates` and no `date`/`sources`. Open categories on 2026-12-11: wildfires 7,203, seaLakeIce 712, severeStorms 42, volcanoes 32. |
+| `firms` | NASA FIRMS area API — `/api/area/csv/{MAP_KEY}/{SOURCE}/{bbox}/{days}` | 🔑 API root ✅ reachable; data not verified (no key) | Free MAP_KEY by email | NASA open data. Limit **5,000 transactions / 10 min per key**; multi-day requests count as multiple. Hotspot ≠ confirmed fire. | 30–60 min, bounded regions | ⏳ Phase 3. Blocked on `FIRMS_MAP_KEY`. |
+| `ibtracs` | NOAA NCEI IBTrACS v04r01 CSV — `…/access/csv/ibtracs.{ACTIVE,last3years}.list.v04r01.csv` | ✅ 200, CORS `*`; ACTIVE 40 rows, 174 columns; last3years 11.9 MB | Open | NOAA public data; cite IBTrACS (Knapp et al., 2010) and NOAA NCEI. | Daily | ⏳ Phase 4. Row 2 of the CSV is a units row. Keep `WMO_AGENCY`, `USA_AGENCY`, `TRACK_TYPE`; wind averaging differs by agency. Historical best tracks, **not forecasts**. |
+| `nhc` | NOAA NHC — `https://www.nhc.noaa.gov/CurrentStorms.json`, GIS products | ✅ 200; 0 active storms on 2026-12-11 | Open | U.S. Government work, public domain. | 30 min when storms active | ⏳ Phase 4. Atlantic/E. Pacific/C. Pacific only. Preserve issue time and cone semantics. Don't show a cone where NHC has not issued one. |
+| `pagasa` | PAGASA — `https://www.pagasa.dost.gov.ph/` | 🔗 ✅ 200 | — | No authorized public machine-readable cyclone feed found. **Link only; do not scrape.** | — | Phase 6 Philippines mode. |
+| `phivolcs` | PHIVOLCS — `https://www.phivolcs.dost.gov.ph/` | 🔗 ✅ 200 on retry (first Node attempt: "unable to verify the first certificate", i.e. an incomplete TLS chain) | — | Link only. | — | Phase 6. |
+| `hazardhunter` | HazardHunterPH — `https://hazardhunter.georisk.gov.ph/` | 🔗 ✅ 200 | — | Link only; no implied affiliation. | — | Phase 6. |
+
+## Imagery & scientific fields
+
+| ID | Provider / endpoint | Status | Access | Terms & attribution | Notes |
+|---|---|---|---|---|---|
+| `gibs` | NASA GIBS WMTS EPSG:3857 `best` — `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/…` | ✅ capabilities 6.5 MB, 14/14 wanted layers present; tiles 200, CORS `*` | Open, no key | NASA material; acknowledge "Imagery: NASA GIBS / EOSDIS". | Read date availability from capabilities (layer default dates on 2026-12-11 below). |
+| `open-meteo` | Open-Meteo forecast / marine / air-quality | ✅ 200, CORS `*` (forecast & AQ needed a retry from the build sandbox) | Open, no key | Data **CC BY 4.0**, attribution required. Free API is **non-commercial only**: < 10,000 calls/day, 5,000/hour, 600/min. | Point forecasts only; not a global vector feed (per guide). |
+| `nomads` | NOAA NOMADS GFS — `filter_gfs_1p00.pl` | ✅ GRIB2 156,334 bytes (run 2026-12-11 00Z, f000, 10 m U/V, 1.0°) | Open | U.S. Government public domain. | ⏳ Phase 3 wind field. Requires GRIB2 decode → tiled grid + metadata. Fixture saved. |
+| `copernicus` | Copernicus CDS — ERA5 monthly means | ✅ catalogue 200 ("ERA5 monthly averaged data on single levels from 1940 to present", CC-BY licence); 🔑 retrieval not verified | Account + licence acceptance | CC-BY; cite C3S/ECMWF. | ⏳ Phase 6, offline processing. |
+| `celestrak` | CelesTrak GP — `gp.php?GROUP={stations,weather,resource}&FORMAT=json` | ✅ 200, CORS `*` (stations, weather, resource) — sandbox connection timed out on first run, passed on rerun | Open, no key | Usage policy: GP data updates ~every 2 h; **repeat downloads within the window can return 403 and get the IP blocked**. Must be cached server-side, one download per cycle per group. | ⏳ Phase 4. OMM JSON (not TLE) supports 6+ digit catalog numbers. |
+| `naturalearth` | Natural Earth 1:110m admin-0 (GitHub GeoJSON) | ✅ 177 countries | Open | Public domain. Generalized; **not a legal boundary authority**. | Phase 6 regional filters. |
+| `gebco` | GEBCO WMS | ✅ capabilities 200 | Open | Attribution "GEBCO Compilation Group (year) GEBCO Grid". | Optional bathymetry. |
+| `cesium-ion` | Cesium ion | 🔑 not configured | Token | Free tier quotas apply. | Optional. MVP uses the WGS84 ellipsoid (no terrain) and GIBS imagery, so no token is needed. |
+
+### GIBS layers (EPSG:3857, from capabilities 2026-12-11)
+
+| Layer | Matrix set | Format | Default date | Latest range |
+|---|---|---|---|---|
+| VIIRS_NOAA20_CorrectedReflectance_TrueColor | GoogleMapsCompatible_Level9 | jpeg | 2026-12-11 | 2022-01-14 → 2026-12-11 P1D |
+| VIIRS_NOAA21_CorrectedReflectance_TrueColor | Level9 | jpeg | 2026-12-11 | 2024-02-29 → 2026-12-11 P1D |
+| VIIRS_SNPP_CorrectedReflectance_TrueColor | Level9 | jpeg | **2026-11-02 (ended)** | → 2026-11-02 |
+| MODIS_Aqua_CorrectedReflectance_TrueColor | Level9 | jpeg | 2026-12-11 | 2022-04-17 → 2026-12-11 |
+| MODIS_Terra_CorrectedReflectance_TrueColor | Level9 | jpeg | 2026-12-02 | → 2026-12-02 |
+| BlueMarble_ShadedRelief_Bathymetry | Level8 | jpeg | static | — |
+| BlueMarble_NextGeneration | Level8 | jpeg | static | — |
+| VIIRS_Black_Marble | Level8 | png | 2016-01-01 | annual 2012, 2016 |
+| IMERG_Precipitation_Rate | Level6 | png | 2026-12-09 | → 2026-12-09 |
+| GHRSST_L4_MUR25_Sea_Surface_Temperature | Level6 | png | 2026-12-09 | → 2026-12-09 |
+| MODIS_Combined_Value_Added_AOD | Level6 | png | 2026-12-09 | → 2026-12-09 |
+| Coastlines_15m / Reference_Features_15m / Reference_Labels_15m | Level13 | png | static | — |
+
+Ranges contain gaps (capabilities list several intervals per layer). The app must request only listed dates and show "unavailable" otherwise.

@@ -1,0 +1,63 @@
+# TEST_REPORT.md
+
+All results below were executed. Nothing is assumed. Environment: Linux sandbox, Node v22.23.5, Next.js 16.5.1, CesiumJS 1.148.1, Playwright Chromium headless shell 160 with SwiftShader (software WebGL).
+
+---
+
+## Gate 0 — Foundation · 2026-12-11 · PASSED (with documented blockers)
+
+| Check | Command | Result |
+|---|---|---|
+| Reproducible install | `npm install` (root workspaces) | ✅ 0 vulnerabilities reported |
+| Build | `npm run build` | ✅ |
+| Provider smoke tests | `npm run smoke` | ✅ 27 passed · 0 failed · 3 skipped (credentials: FIRMS, CDS, Cesium ion). First run: 6 connection/TLS failures, all passed on retry → retries built in |
+| Fixtures saved | `data/fixtures/*/2026-12-11_*` | ✅ 18 files (USGS, EONET, NHC, IBTrACS, NOMADS GRIB2, Open-Meteo, CelesTrak, GIBS) |
+| Terms / attribution / quotas | Provider pages (via web search) | ✅ recorded in SOURCE_REGISTRY.md |
+| Unresolved dependencies | — | Documented: K-001 repo, K-002 FIRMS key, K-003 CDS account |
+
+## Gate 1 — Dashboard & globe · Gate 2 — Real events · 2026-12-11 · PASSED
+
+### Static checks
+| Check | Result |
+|---|---|
+| `tsc --noEmit` | ✅ 0 errors |
+| `eslint .` | ✅ 0 problems (4 errors found and fixed: impure `Date.now` in render, ref writes during render, setState in effect, unused import) |
+
+### Unit + contract tests — `npm test` (Vitest 5.1.2)
+**39 passed / 39** (3 files)
+- Provider payloads (USGS all_day, 2.5_week; EONET open) validate against Zod schemas.
+- USGS: lon/lat order, depth from `coordinates[2]`, UTC ISO from epoch ms, magType preserved, nulls stay null, **revised duplicate keeps the latest `updated`**, non-earthquake types excluded.
+- EONET: one event per id (7,271), full sorted history, latest observation drives geometry/time, LineString icebergs, units verbatim (acres, NM², kts).
+- **Found by tests:** two EONET records with impossible coordinates (`EONET_20386` [189, 7], `EONET_20156` [14, 200]). Now rejected and reported (D-012).
+- Query validation rejects bad bbox, out-of-range lat, unknown category, limit 0 / 100000, non-ISO `from`.
+- Service: feed window selection, live data = fixture count, minMagnitude + bbox, EONET interval semantics, history stripped from lists, cursor pagination without overlap, **empty feed**, **network failure → unavailable (no data)**, **malformed payload rejected**, **429 after TTL → last good served with `stale: true`**, cache hit within TTL.
+- geo-utils: lon wrap, antimeridian bbox, **dateline track split with interpolated crossing latitude**, haversine.
+
+### End-to-end — `npm run e2e` (Playwright, live upstreams)
+Projects: desktop 1440×900 · tablet 768×1024 · mobile 390×844 (Pixel 7).
+
+| Target | Passed | Failed | Skipped (by design*) |
+|---|---|---|---|
+| Node (`next start`) | **34** | 0 | 11 |
+| Cloudflare Worker (`wrangler dev`, workerd) | **34** (14 desktop + 20 tablet/mobile) | 0 | 11 |
+
+\*Skips: API contract tests run once (desktop). Keyboard and filter-rail tests are desktop-only. The drawer/sheet test is mobile/tablet only.
+
+Covered: live load with **no hydration or runtime errors**; select → inspector (magnitude, depth, UTC + local time, quality, USGS link) and `sel=` in URL; EONET details from `/api/events/{id}` with observation count; layer toggles and magnitude filter; honest unavailable layer (Weather → Phase 3); window switch refetches the correct range; playback runs and returns to LIVE; shared URL restores view; **503 outage → "Feeds unavailable", empty list, no fake data**; **stale payload → "Degraded" + reason**; **no WebGL → fallback message, list still works**; keyboard focus visible and Enter toggles; mobile drawer and bottom sheet, with the whole sheet reachable by scrolling; secondary routes 200; API envelope (§08 fields), `Cache-Control s-maxage=60`, 400 on bad queries, 404/400 on details.
+
+Defects found and fixed during the gate:
+1. `Intl.DateTimeFormat` RangeError (dateStyle + timeZoneName) crashed the page on selection. Fixed; panels now have their own error boundaries.
+2. Mobile half-sheet was translated half off-screen, making the lower list unreachable. Sheet now changes height.
+3. Prerendered pages hung on workerd with Cache Components on (D-010).
+4. Test harness: `<-loopback>` in the Chromium proxy bypass sent localhost traffic to the sandbox proxy (405s). Test-only; fixed.
+
+### Performance (measured)
+| Metric | Target (guide §12) | Measured |
+|---|---|---|
+| Initial non-map shell JS (gzip) | < 250 KB | **235.6 KB** (15 files) — `node scripts/validate/bundle.mjs` |
+| Cesium (lazy, after shell) | lazy-loaded | 1,276.7 KB gzip, 2 files, loaded via `next/dynamic` + dynamic `import('cesium')` |
+| `/api/events` 7-day earthquakes | — | 2.4 MB raw JSON, 1.5 s cold (USGS fetch + parse), cached 60 s |
+| FPS 30 mobile / 50 desktop | named devices | **Not measured.** SwiftShader is not representative. Phase 8 on real devices. |
+
+### Screenshots
+`docs/screenshots/phase-1-2/`: desktop-1440 (monitor, selected), tablet-768 (monitor, selected, drawer, sheet), mobile-390 (monitor, selected, drawer, sheet).

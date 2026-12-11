@@ -1,0 +1,15 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch({ args: ['--use-angle=swiftshader','--enable-unsafe-swiftshader'], proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost' } });
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+p.on('request', (r) => { if (r.url().includes('/api/')) console.log('REQ', r.url().slice(22, 120)); });
+await p.goto('http://localhost:3100/?layers=cyclones&w=7d');
+await p.getByRole('button', { name: 'Expand panel' }).click();
+const first = p.locator('.evlist-ul .ev').first();
+await first.waitFor();
+const box = await first.boundingBox();
+console.log('box', box, await p.evaluate(({x,y}) => { const el = document.elementFromPoint(x, y); return el?.className + ' / ' + el?.closest('[class]')?.className; }, { x: box.x + box.width / 2, y: box.y + box.height / 2 }));
+await first.click();
+await p.waitForTimeout(2000);
+await p.screenshot({ path: '/tmp/shots/dbg-m.png' });
+console.log('url', p.url());
+await b.close();

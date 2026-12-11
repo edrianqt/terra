@@ -1,0 +1,37 @@
+# PROGRESS.md
+
+| Phase | Status | Gate date |
+|---|---|---|
+| 0 Foundation | ✅ Gate passed (blockers documented) | 2026-12-11 |
+| 1 Dashboard & globe | ✅ Gate passed | 2026-12-11 |
+| 2 Real events (USGS + EONET) | ✅ Gate passed. **MVP scope complete** | 2026-12-11 |
+| 3 Fires & atmosphere | ⏳ Blocked on FIRMS_MAP_KEY for fires. Wind/GRIB2 can start | — |
+| 4 Cyclones & satellites | ⏳ Ready (no credentials needed) | — |
+| 5 Earth observation | ⏳ Ready | — |
+| 6 Climate & Philippines | ⏳ Climate blocked on Copernicus account. PH preset can start | — |
+| 7 Persistence (.NET/PostGIS) | ⏳ Needs hosting decision | — |
+| 8 QA | ⏳ | — |
+| 9 Release (terra.edrian.dev) | ⏳ Worker build verified locally in workerd. Needs GitHub repo (K-001) | — |
+
+## Gate 0–2 report · 2026-12-11
+
+**What works now**
+- Cesium globe (ellipsoid, NASA GIBS imagery with three bases, coastlines, graticule, blue rim), request-render mode, picking, fly-to, home/zoom controls, disposal on unmount, WebGL-loss and no-WebGL fallbacks.
+- Layout from the guide's visual references: `TERRA. / GLOBAL MONITOR` header with live status, DATA LAYERS rail, INSPECTOR cards (Selected layer · Observation time · Source / quality · Event details), event list, UTC TIMELINE with play, histogram and 24H/7D/30D windows. Mobile has a full-screen globe, layer drawer, bottom sheet and compact timeline.
+- Live data: USGS earthquakes (size = magnitude, colour = depth, with legend) and NASA EONET wildfires, cyclones, volcanoes and sea/lake ice (distinct shapes). Every point has a source link and UTC timestamps.
+- `/api/events`, `/api/events/{id}` with the §08 envelope, Zod validation, retries with jitter, timeouts, last-good cache, stale flag and bounded queries.
+- Shareable URL state. `/about` covers methodology, licences, freshness and limitations. Later-phase routes say plainly what isn't built yet.
+
+**Changed files** (Phase 0–2): see `git log` (initial commit).
+
+**Commands run**: `npm run smoke`, `npm test` (39/39), `npx tsc --noEmit`, `npx eslint .`, `npm run build`, `npx opennextjs-cloudflare build`, `npx playwright test` against Node and against workerd (34/34 each), `node scripts/validate/bundle.mjs`.
+
+**Blockers**
+- K-001: GitHub repo `edrianqt/terra` must be created by the owner, or the owner must explicitly ask the agent to create it.
+- K-002: FIRMS MAP_KEY (Phase 3 fires).
+- K-003: Copernicus CDS account (Phase 6 climate).
+
+**Next steps**
+1. Owner: create the repo. Agent pushes and connects Cloudflare Workers Builds (terra.edrian.dev) when the release is approved.
+2. Phase 4 (satellites + cyclone tracks) and Phase 5 (imagery comparison) need no credentials and can proceed.
+3. Phase 3 wind field: choose a GRIB2 decode path (K-007).

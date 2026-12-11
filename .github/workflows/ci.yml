@@ -1,0 +1,48 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+  schedule: [{ cron: '17 3 * * *' }]
+permissions: { contents: read }
+concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck -w apps/web
+      - name: Unit + contract tests (fixtures)
+        run: npm test
+      - name: Build (Node)
+        run: npm run build
+      - name: Build (Cloudflare Worker)
+        run: npx -w apps/web opennextjs-cloudflare build
+      - name: Dependency audit (high+)
+        run: npm audit --audit-level=high --omit=dev
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E (desktop 1440 / tablet 768 / mobile 390, live upstreams)
+        run: npm run e2e
+        env: { CI: '1' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: docs/screenshots, retention-days: 14 }
+
+  provider-smoke:
+    # Daily check that upstream sources still answer with the expected schema.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node scripts/acquire/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: smoke-report, path: data/sources }
