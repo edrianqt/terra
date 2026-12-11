@@ -268,3 +268,7 @@ input[type="range"] { width: 100%; accent-color: var(--signal); }
 .check { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; cursor: pointer; }
 .check input { accent-color: var(--signal); width: 14px; height: 14px; }
 .rail-sec .legend-depth { margin-top: 10px; }
+
+/* ---------- Phase 4 ---------- */
+.search { width: 100%; margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); font: inherit; font-size: 12px; }
+.search:focus-visible { outline: 2px solid var(--signal); }

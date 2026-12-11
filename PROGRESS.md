@@ -6,7 +6,7 @@
 | 1 Dashboard & globe | ✅ Gate passed | 2026-12-11 |
 | 2 Real events (USGS + EONET) | ✅ Gate passed. **MVP scope complete** | 2026-12-11 |
 | 3 Fires & atmosphere | ✅ Gate passed: GFS wind particles + 2 m temperature, IMERG precipitation, Open-Meteo point card. FIRMS wired but blocked on key (K-012) | 2026-12-11 |
-| 4 Cyclones & satellites | ⏳ Ready (no credentials needed) | — |
+| 4 Cyclones & satellites | ✅ Gate passed: ~260 satellites (SGP4, verified vs Vallado), `/satellites` tracker, IBTrACS active tracks + NHC status. NHC cones pending real product (K-016) | 2026-12-12 |
 | 5 Earth observation | ⏳ Ready | — |
 | 6 Climate & Philippines | ⏳ Climate blocked on Copernicus account. PH preset can start | — |
 | 7 Persistence (.NET/PostGIS) | ⏳ Needs hosting decision | — |
@@ -44,3 +44,8 @@
 **Works now:** Weather layer with live NOAA GFS 10 m wind particles and 2 m temperature (decoded in-Worker from GRIB2 and checked against eccodes), NASA IMERG daily precipitation with the GIBS legend, and a click-anywhere card comparing Open-Meteo current conditions and air quality with the GFS grid value. Every field shows its run/valid time or date and units. Reduced-motion and mobile fallbacks. Honest outage and missing-key states.
 **Blocked:** FIRMS hotspots need a MAP_KEY (K-012).
 **Next:** Phase 4 (cyclone tracks + satellites).
+
+## Gate 4 report · 2026-12-12
+**Works now:** `/satellites` orbital tracker (space stations, weather and Earth-resource satellites, updated every second, with orbit, epoch and age), satellite search list. Cyclones layer adds IBTrACS active best tracks (dateline-safe), latest-fix card with wind source, and NHC status.
+**Not done:** NHC forecast cones (off-season, K-016).
+**Next:** Phase 5 (before/after imagery comparison).

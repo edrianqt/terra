@@ -11,8 +11,11 @@ import { Timeline } from '@/components/timeline/Timeline';
 import { useEventsQuery, useVisibleEvents } from '@/lib/useEvents';
 import { useUrlState } from '@/lib/urlState';
 import { useFires, useGfs, usePrecipDate } from '@/lib/useWeather';
+import { useCyclones, useSatellites } from '@/lib/useTracks';
+import { SatelliteCard, SatelliteList } from './Satellites';
+import { StormCard, StormList } from './Storms';
 import { useTerra } from '@/stores/terra';
-import { WINDOWS, layerById, layerForCategory } from '@/lib/layers';
+import { WINDOWS, layerById, layerForCategory, type LayerId } from '@/lib/layers';
 import { mergeQueries } from '@/lib/mergeQueries';
 import { fmtAgo } from '@/lib/format';
 
@@ -24,10 +27,10 @@ const Globe = dynamic(() => import('@/components/globe/Globe').then((m) => m.Glo
 
 const EMPTY: never[] = [];
 
-export function MonitorApp() {
+export function MonitorApp({ view = 'Global monitor', current = '/', defaultLayers }: { view?: string; current?: string; defaultLayers?: LayerId[] } = {}) {
   // Live data, the current time and the URL only exist in the browser; the server renders <MonitorShell/>.
   use(browser('The monitor reads live feeds, the current time and the shared view from the URL.'));
-  useUrlState();
+  useUrlState(defaultLayers);
   const win = useTerra((s) => s.window);
   const active = useTerra((s) => s.active);
   const minMag = useTerra((s) => s.minMag);
@@ -49,6 +52,10 @@ export function MonitorApp() {
   const gfs = useGfs(weatherOn && (wx.wind || wx.temp));
   const precip = usePrecipDate(weatherOn && wx.precip);
   const fires = useFires(active.includes('wildfires'));
+  const satsQ = useSatellites(active.includes('satellites'));
+  const cycQ = useCyclones(active.includes('cyclones'));
+  const satList = useMemo(() => (active.includes('satellites') ? (satsQ.data?.data ?? EMPTY) : EMPTY), [active, satsQ.data]);
+  const stormList = useMemo(() => (active.includes('cyclones') ? (cycQ.data?.ibtracs.storms ?? EMPTY) : EMPTY), [active, cycQ.data]);
   const windField = useMemo(() => (weatherOn && wx.wind && gfs.data ? { u: gfs.data.u, v: gfs.data.v } : null), [weatherOn, wx.wind, gfs.data]);
   const weather = useMemo(
     () => ({
@@ -56,8 +63,10 @@ export function MonitorApp() {
       temp: weatherOn && wx.temp && gfs.data ? gfs.data.t : null,
       precipDate: weatherOn && wx.precip && precip.data ? precip.data.date : null,
       fires: active.includes('wildfires') && fires.data?.available ? fires.data.data : EMPTY,
+      satellites: satList,
+      storms: stormList,
     }),
-    [windField, weatherOn, wx.temp, wx.precip, gfs.data, precip.data, fires.data, active],
+    [windField, weatherOn, wx.temp, wx.precip, gfs.data, precip.data, fires.data, active, satList, stormList],
   );
   const [imagery, setImagery] = useState<{ ok: boolean; failedTiles: number; date: string | null } | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -83,7 +92,7 @@ export function MonitorApp() {
 
   const selected = useMemo(() => q.data?.data.find((e) => e.id === selectedId) ?? null, [q.data, selectedId]);
   // A shared link may point to an event that has aged out of the window.
-  const missingSelection = !!selectedId && !!q.data && !selected;
+  const missingSelection = !!selectedId && !!q.data && !selected && !/^(sat|trk):/.test(selectedId);
 
   const histogram = useMemo(() => {
     const bins = 48;
@@ -115,10 +124,10 @@ export function MonitorApp() {
 
   return (
     <div className="app" data-sheet={sheet} data-drawer={drawerOpen ? 'open' : 'closed'}>
-      <Header view="Global monitor" current="/" status={status} />
+      <Header view={view} current={current} status={status} />
       <aside className="panel rail" aria-label="Data layers and filters" id="rail">
         <button className="drawer-close icon-btn" aria-label="Close layers" onClick={() => setDrawer(false)}>×</button>
-        <LayerRail counts={counts} all={q.data?.data} gfs={gfs} precip={precip} fires={fires.data} />
+        <LayerRail counts={counts} all={q.data?.data} gfs={gfs} precip={precip} fires={fires.data} satCount={satList.length} />
       </aside>
       <main className="stage" aria-label="Globe">
         <Globe events={visible} onImagery={setImagery} weather={weather} />
@@ -140,8 +149,24 @@ export function MonitorApp() {
           <span />
         </button>
         <Boundary label="Inspector" resetKey={selectedId}>
-          <Inspector selected={selected} providers={providers} visibleByCategory={visibleByCategory} gfs={gfs.data ?? null} />
+          {selectedId?.startsWith('sat:') ? (
+            <SatelliteCard id={selectedId} payload={satsQ.data} />
+          ) : selectedId?.startsWith('trk:') ? (
+            <StormCard id={selectedId} payload={cycQ.data} />
+          ) : (
+            <Inspector selected={selected} providers={providers} visibleByCategory={visibleByCategory} gfs={gfs.data ?? null} />
+          )}
         </Boundary>
+        {active.includes('satellites') && (
+          <Boundary label="Satellite list">
+            <SatelliteList q={satsQ} />
+          </Boundary>
+        )}
+        {active.includes('cyclones') && (
+          <Boundary label="Cyclone tracks">
+            <StormList q={cycQ} />
+          </Boundary>
+        )}
         <Boundary label="Event list">
           <EventList events={visible} />
         </Boundary>

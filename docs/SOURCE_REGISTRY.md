@@ -56,3 +56,10 @@ Ranges contain gaps (capabilities list several intervals per layer). The app mus
 |---|---|
 | GIBS `IMERG_Precipitation_Rate` (Level6 png, P1D) | Latest date from `/1.0.0/IMERG_Precipitation_Rate/default/GoogleMapsCompatible_Level6/all/all.xml` (2026-12-09 on 2026-12-11; the domain has gaps). Colormap `colormaps/v1.3/GPM_Precipitation_Rate.xml` (rain and snow 0.1 to ≥53 mm/hr). |
 | NASA FIRMS `VIIRS_NOAA20_NRT` world/1 day | Wired (`/api/fires`) but unverified. Blocked on key (K-012). |
+
+### Phase 4 additions (2026-12-12)
+| Source | Use | Notes |
+|---|---|---|
+| CelesTrak GP `GROUP=stations,weather,resource&FORMAT=json` | `/api/satellites` (OMM, validated) | ≤ 1 download / group / 2 h. Browser SGP4 matches Vallado `sgp4` to < 1 m / < 1 mm/s on fixtures (`scripts/validate/sgp4_reference.py`). |
+| NOAA NCEI IBTrACS v04r01 `ibtracs.ACTIVE.list.v04r01.csv` | `/api/cyclones` tracks | 2026-12-12: BERTRAND (SI, 23 fixes, peak 89 kt USA), XAVIER (SP, 17 fixes). WMO_WIND blank in provisional rows, so USA_WIND is used and labelled. |
+| NOAA NHC `CurrentStorms.json` | `/api/cyclones` status | Empty (off-season). Links only. |

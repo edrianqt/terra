@@ -6,7 +6,7 @@ import { useTerra } from '@/stores/terra';
 const ids = new Set(LAYERS.map((l) => l.id));
 
 /** Read view state from the URL once, then mirror it back (replaceState, debounced) so any view is shareable. */
-export function useUrlState() {
+export function useUrlState(defaultLayers?: LayerId[]) {
   const hydrated = useRef(false);
   useEffect(() => {
     const p = new URLSearchParams(location.search);
@@ -15,6 +15,9 @@ export function useUrlState() {
     if (layers?.length) {
       patch.active = layers;
       patch.focusLayer = layers[0];
+    } else if (defaultLayers?.length) {
+      patch.active = defaultLayers;
+      patch.focusLayer = defaultLayers[0];
     }
     const b = p.get('base');
     if (b && b in BASES) patch.base = b as BaseImagery;
@@ -54,5 +57,5 @@ export function useUrlState() {
       unsub();
       clearTimeout(t);
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 }

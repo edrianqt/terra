@@ -20,6 +20,8 @@ export type WeatherProps = {
   temp: Float32Array | null;
   precipDate: string | null;
   fires: Array<{ lon: number; lat: number; frpMW: number | null }>;
+  satellites: import('@/lib/server/satellites').TrackedSat[];
+  storms: import('@/lib/server/cyclones').Storm[];
 };
 
 export function Globe({ events, onImagery, weather }: { events: CanonicalEvent[]; onImagery?: (s: { ok: boolean; failedTiles: number; date: string | null }) => void; weather: WeatherProps }) {
@@ -103,6 +105,17 @@ export function Globe({ events, onImagery, weather }: { events: CanonicalEvent[]
   useEffect(() => {
     if (status === 'ready') ctl.current?.setFires(weather.fires);
   }, [weather.fires, status]);
+  // Satellites: replace the set when elements change; propagate once per second (calculated positions).
+  useEffect(() => {
+    if (status !== 'ready') return;
+    ctl.current?.setSatellites(weather.satellites);
+    if (!weather.satellites.length) return;
+    const t = setInterval(() => !document.hidden && ctl.current?.tickSatellites(new Date()), 1000);
+    return () => clearInterval(t);
+  }, [weather.satellites, status]);
+  useEffect(() => {
+    if (status === 'ready') ctl.current?.setStorms(weather.storms);
+  }, [weather.storms, status]);
   const probe = useTerra((s) => s.probe);
   useEffect(() => {
     if (status === 'ready') ctl.current?.setProbe(probe);

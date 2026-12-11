@@ -2,10 +2,10 @@ import { Header } from './Header';
 import { LAYERS } from '@/lib/layers';
 
 /** Static, prerendered shell shown before the browser-only monitor hydrates (and to crawlers). */
-export function MonitorShell() {
+export function MonitorShell({ view = 'Global monitor', current = '/' }: { view?: string; current?: string } = {}) {
   return (
     <div className="app">
-      <Header view="Global monitor" current="/" status={<span className="tag">Connecting…</span>} />
+      <Header view={view} current={current} status={<span className="tag">Connecting…</span>} />
       <aside className="panel rail" aria-label="Data layers">
         <div className="rail-inner">
           <h2 className="panel-label">Data layers</h2>

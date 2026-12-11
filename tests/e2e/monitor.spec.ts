@@ -51,7 +51,7 @@ test('selecting an event fills the inspector, links the source and updates the U
 
 test('EONET event shows grouped observation history from /api/events/{id}', async ({ page }) => {
   const errs = collectErrors(page);
-  await page.goto('/?layers=cyclones&w=7d');
+  await page.goto('/?layers=volcanoes&w=7d');
   await openList(page);
   const first = page.locator('.evlist-ul .ev').first();
   await expect(first).toBeVisible({ timeout: 30_000 });
@@ -75,8 +75,8 @@ test('layer toggles and magnitude filter change what is shown', async ({ page })
   await expect(page.getByRole('button', { name: /^Volcanoes/ })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => page.url()).toContain('volcanoes');
   // unavailable layers are honest, never toggled on
-  await page.getByRole('button', { name: /^Satellites/ }).click();
-  await expect(page.getByRole('region', { name: 'Selected layer' })).toContainText('Phase 4');
+  await page.getByRole('button', { name: /^Climate/ }).click();
+  await expect(page.getByRole('region', { name: 'Selected layer' })).toContainText('Phase 6');
 });
 
 test('time window switch refetches with a new range; playback runs and returns to live', async ({ page }) => {
@@ -167,11 +167,14 @@ test('mobile: layer drawer and bottom sheet', async ({ page }, info) => {
 });
 
 test('secondary routes render (no 404) and say what is not built yet', async ({ page }) => {
-  for (const [path, phase] of [['/observe', 5], ['/analytics', 6], ['/satellites', 4], ['/philippines', 6]] as const) {
+  for (const [path, phase] of [['/observe', 5], ['/analytics', 6], ['/philippines', 6]] as const) {
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
     await expect(page.getByText(`ships in Phase ${phase}`)).toBeVisible();
   }
+  const sats = await page.goto('/satellites');
+  expect(sats?.status()).toBe(200);
+  await expect(page.getByRole('heading', { name: 'Satellite orbital tracker' })).toBeVisible();
   const about = await page.goto('/about');
   expect(about?.status()).toBe(200);
   await expect(page.getByText('not an official emergency warning system')).toBeVisible();

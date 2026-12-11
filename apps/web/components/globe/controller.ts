@@ -5,6 +5,11 @@ import type { CanonicalEvent } from '@terra/contracts';
 import { graticule } from '@terra/geo-utils';
 import { BASES, CATEGORY_STYLE, DEPTH_STOPS, TEMP_STOPS, type BaseImagery } from '@/lib/layers';
 import { WindOverlay, sampleUV } from './wind';
+import { orbitPath, stateAt, toSatrec } from '@/lib/orbits';
+import type { TrackedSat } from '@/lib/server/satellites';
+import type { Storm } from '@/lib/server/cyclones';
+import { splitAntimeridian } from '@terra/geo-utils';
+import type { SatRec } from 'satellite.js';
 
 type Cesium = typeof CesiumNS;
 
@@ -101,6 +106,12 @@ export class GlobeController {
   private fires: CesiumNS.PointPrimitiveCollection;
   private probeMark: CesiumNS.PointPrimitiveCollection;
   private wind: WindOverlay | null = null;
+  private sats: CesiumNS.PointPrimitiveCollection;
+  private orbit: CesiumNS.PolylineCollection;
+  private satById = new Map<string, { sat: TrackedSat; rec: SatRec; prim: CesiumNS.PointPrimitive }>();
+  private tracks: CesiumNS.PolylineCollection;
+  private trackPts: CesiumNS.PointPrimitiveCollection;
+  private stormById = new Map<string, { storm: Storm; prim: CesiumNS.PointPrimitive }>();
   private host: HTMLElement;
   private refLayer: CesiumNS.ImageryLayer | null = null;
   private byId = new Map<string, { ev: CanonicalEvent; prim: CesiumNS.PointPrimitive | CesiumNS.Billboard }>();
@@ -161,6 +172,10 @@ export class GlobeController {
     this.quakes = scene.primitives.add(new C.PointPrimitiveCollection({ blendOption: C.BlendOption.TRANSLUCENT }));
     this.eonet = scene.primitives.add(new C.BillboardCollection({ scene }));
     this.fires = scene.primitives.add(new C.PointPrimitiveCollection());
+    this.tracks = scene.primitives.add(new C.PolylineCollection());
+    this.trackPts = scene.primitives.add(new C.PointPrimitiveCollection());
+    this.orbit = scene.primitives.add(new C.PolylineCollection());
+    this.sats = scene.primitives.add(new C.PointPrimitiveCollection());
     this.overlay = scene.primitives.add(new C.PointPrimitiveCollection());
     this.probeMark = scene.primitives.add(new C.PointPrimitiveCollection());
     this.drawGraticule();
@@ -220,7 +235,7 @@ export class GlobeController {
   private pickId(pos: CesiumNS.Cartesian2): string | null {
     const picked = this.viewer.scene.pick(pos, 6, 6);
     const id = picked?.id;
-    return typeof id === 'string' && this.byId.has(id) ? id : null;
+    return typeof id === 'string' && (this.byId.has(id) || this.satById.has(id) || this.stormById.has(id)) ? id : null;
   }
 
   private drawGraticule() {
@@ -349,7 +364,23 @@ export class GlobeController {
   private renderSelection() {
     const C = this.C;
     this.overlay.removeAll();
-    const hit = this.selectedId ? this.byId.get(this.selectedId) : null;
+    this.orbit.removeAll();
+    const sel = this.selectedId;
+    const sat = sel ? this.satById.get(sel) : null;
+    if (sat) {
+      // One orbit ahead, Earth-fixed frame (ground-relative path), from SGP4.
+      const path = orbitPath(sat.rec, sat.sat, new Date(), 60);
+      if (path.length > 1)
+        this.orbit.add({
+          positions: path.map(([x, y, z]) => new C.Cartesian3(x * 1000, y * 1000, z * 1000)),
+          width: 1.5,
+          material: C.Material.fromType('Color', { color: C.Color.fromCssColorString('#4DE2BD').withAlpha(0.75) }),
+        });
+      this.overlay.add({ position: sat.prim.position, pixelSize: 22, color: C.Color.TRANSPARENT, outlineColor: C.Color.fromCssColorString('#4DE2BD'), outlineWidth: 2 });
+    }
+    const storm = sel ? this.stormById.get(sel) : null;
+    if (storm) this.overlay.add({ position: storm.prim.position, pixelSize: storm.prim.pixelSize + 14, color: C.Color.TRANSPARENT, outlineColor: C.Color.fromCssColorString('#4DE2BD'), outlineWidth: 2 });
+    const hit = sel ? this.byId.get(sel) : null;
     if (hit) {
       const pos = hit.prim.position;
       const base = hit.ev.category === 'earthquakes' ? quakePx(hit.ev.magnitude) : 16;
@@ -361,9 +392,10 @@ export class GlobeController {
 
   flyTo(id: string) {
     const C = this.C;
-    const hit = this.byId.get(id);
+    const hit = this.byId.get(id) ?? this.satById.get(id) ?? this.stormById.get(id);
     if (!hit) return false;
     const carto = C.Cartographic.fromCartesian(hit.prim.position);
+    if (this.satById.has(id)) carto.height = 0; // look down at the sub-satellite point
     const height = Math.min(Math.max(this.viewer.camera.positionCartographic.height * 0.6, 2_500_000), 9_000_000);
     this.viewer.camera.flyTo({
       destination: C.Cartesian3.fromRadians(carto.longitude, carto.latitude, height),
@@ -396,6 +428,73 @@ export class GlobeController {
 
   has(id: string) {
     return this.byId.has(id);
+  }
+
+  // ---------------- Phase 4: satellites & cyclone tracks ----------------
+
+  /** Replace the tracked satellite set (OMM elements). Positions are set by tickSatellites(). */
+  setSatellites(list: TrackedSat[]) {
+    const C = this.C;
+    this.sats.removeAll();
+    this.satById.clear();
+    const color: Record<string, string> = { stations: '#F0F5FA', weather: '#438EFF', resource: '#4DE2BD' };
+    for (const sat of list) {
+      let rec: SatRec;
+      try {
+        rec = toSatrec(sat);
+      } catch {
+        continue;
+      }
+      const id = `sat:${sat.NORAD_CAT_ID}`;
+      const prim = this.sats.add({ id, position: C.Cartesian3.ZERO, pixelSize: sat.GROUP === 'stations' ? 7 : 5, color: C.Color.fromCssColorString(color[sat.GROUP] ?? '#8294A8'), outlineColor: C.Color.fromCssColorString('#080E18'), outlineWidth: 1, show: false });
+      this.satById.set(id, { sat, rec, prim });
+    }
+    this.tickSatellites(new Date());
+  }
+
+  /** Propagate every tracked satellite to `date` (SGP4) and move its point. */
+  tickSatellites(date: Date) {
+    const C = this.C;
+    for (const { rec, prim } of this.satById.values()) {
+      const st = stateAt(rec, date);
+      if (!st) {
+        prim.show = false; // propagation error (e.g. decayed)
+        continue;
+      }
+      prim.position = new C.Cartesian3(st.ecfKm[0] * 1000, st.ecfKm[1] * 1000, st.ecfKm[2] * 1000);
+      prim.show = true;
+    }
+    if (this.selectedId && this.satById.has(this.selectedId)) {
+      const sel = this.satById.get(this.selectedId)!;
+      for (let i = 0; i < this.overlay.length; i++) this.overlay.get(i).position = sel.prim.position;
+    }
+    this.viewer.scene.requestRender();
+  }
+
+  /** Cyclone best tracks: lines split at the antimeridian, fixes sized by wind. */
+  setStorms(storms: Storm[]) {
+    const C = this.C;
+    this.tracks.removeAll();
+    this.trackPts.removeAll();
+    this.stormById.clear();
+    const col = C.Color.fromCssColorString('#438EFF');
+    for (const st of storms) {
+      for (const part of splitAntimeridian(st.points.map((p) => [p.lon, p.lat] as [number, number])))
+        this.tracks.add({ positions: C.Cartesian3.fromDegreesArrayHeights(part.flatMap(([lo, la]) => [lo, la, 7000])), width: 2, material: C.Material.fromType('Color', { color: col.withAlpha(0.8) }) });
+      st.points.forEach((p, i) => {
+        const last = i === st.points.length - 1;
+        const prim = this.trackPts.add({
+          id: last ? `trk:${st.sid}` : undefined,
+          position: C.Cartesian3.fromDegrees(p.lon, p.lat, 7500),
+          pixelSize: last ? 8 + Math.min(14, (p.windKt ?? 20) / 8) : 3 + Math.min(6, (p.windKt ?? 20) / 20),
+          color: last ? C.Color.fromCssColorString('#F0F5FA') : col,
+          outlineColor: C.Color.fromCssColorString('#080E18'),
+          outlineWidth: 1,
+        });
+        if (last) this.stormById.set(`trk:${st.sid}`, { storm: st, prim });
+      });
+    }
+    this.renderSelection();
   }
 
   // ---------------- Phase 3: atmosphere ----------------

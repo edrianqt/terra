@@ -93,3 +93,22 @@ Command: `E2E_BASE_URL=https://terra.edrian.dev npx playwright test`. GitHub Act
 **Not done:** FIRMS live fixture comparison (no key, K-012).
 
 Screenshots: `docs/screenshots/phase-3/` (wind, temperature + precipitation at 1440/768/390).
+
+---
+
+## Gate 4 — Cyclones & satellites · 2026-12-12 · PASSED (NHC cones not verifiable off-season, K-016)
+
+| Check | Result |
+|---|---|
+| typecheck / eslint | ✅ / ✅ 0 problems |
+| `npm test` | ✅ **73 / 73** (6 files) |
+| OpenNext Worker build + workerd | ✅ |
+| E2E on Worker (1440 / 768 / 390) | ✅ **62 passed**, 0 failed (monitor 31, weather + tracks + api 31). Three Phase 2 assertions updated because Satellites and `/satellites` now exist |
+
+**Sample positions vs reference propagation (guide gate):** `satellite.js` SGP4 compared with Vallado's `sgp4` (Python, `omm.initialize`) for 9 satellites (ISS, POISK, CSS Tianhe, DMSP F16/F17, Meteosat‑9, SCD 1/2, Techsat 1B) at 3 times up to 1.8 days from epoch. TEME position difference < 1 m, velocity < 1 mm/s, for all. ISS geodetic sanity: altitude 380–450 km, |lat| ≤ inclination, speed 7.5–7.8 km/s, period 90–94 min.
+**Epoch and stale shown:** the satellite card shows epoch (UTC) and age. Elements older than 3 days are flagged "accuracy reduced" (tested by shifting fixture epochs 5 days). CelesTrak outage gives an explicit message with no positions (tested).
+**Dateline:** a South Pacific track crossing 180° splits into two polylines meeting at ±180 with interpolated latitude (unit). IBTrACS 0–360 longitudes are normalised to ±180 (unit).
+**IBTrACS parser:** live fixture, 2 storms / 40 fixes, 0 rejected; units row skipped; impossible latitude rejected; wind source labelled.
+**Build defect found and fixed:** Turbopack hung on `satellite.js`'s WASM glue (D-022).
+
+Screenshots: `docs/screenshots/phase-4/` (ISS with orbit, cyclone track, at 1440/768/390).

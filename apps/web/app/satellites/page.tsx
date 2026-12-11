@@ -1,5 +1,16 @@
-import { Pending } from '@/components/pages/Pending';
-export const metadata = { title: 'Satellites' };
+import { Suspense } from 'react';
+import { MonitorApp } from '@/components/dashboard/MonitorApp';
+import { MonitorShell } from '@/components/dashboard/MonitorShell';
+
+export const metadata = {
+  title: 'Satellite orbital tracker',
+  description: 'Space stations, weather and Earth-observation satellites, positioned by SGP4 from dated CelesTrak orbital elements.',
+};
+
 export default function Page() {
-  return <Pending view="Satellite orbital tracker" current="/satellites" phase={4} what="Selected spacecraft (ISS and Earth-observation satellites) propagated with SGP4 from dated CelesTrak orbital elements: calculated positions, not live telemetry." needs="None. CelesTrak GP data verified in Phase 0; it must be cached server-side (≤ 1 download per ~2 h update)." />;
+  return (
+    <Suspense fallback={<MonitorShell view="Satellite orbital tracker" current="/satellites" />}>
+      <MonitorApp view="Satellite orbital tracker" current="/satellites" defaultLayers={['satellites']} />
+    </Suspense>
+  );
 }

@@ -9,7 +9,7 @@ import type { CanonicalEvent } from '@terra/contracts';
 
 const grad = (stops: { color: string }[]) => `linear-gradient(90deg, ${stops.map((s, i) => `${s.color} ${(i / (stops.length - 1)) * 100}%`).join(',')})`;
 
-export function LayerRail({ counts, all, gfs, precip, fires }: { counts: Record<string, number>; all: CanonicalEvent[] | undefined; gfs: UseQueryResult<GfsField>; precip: UseQueryResult<{ date: string; stale: boolean }>; fires: FiresPayload | undefined }) {
+export function LayerRail({ counts, all, gfs, precip, fires, satCount = 0 }: { counts: Record<string, number>; all: CanonicalEvent[] | undefined; gfs: UseQueryResult<GfsField>; precip: UseQueryResult<{ date: string; stale: boolean }>; fires: FiresPayload | undefined; satCount?: number }) {
   const wx = useTerra((s) => s.wx);
   const setWx = useTerra((s) => s.setWx);
   const active = useTerra((s) => s.active);
@@ -42,7 +42,15 @@ export function LayerRail({ counts, all, gfs, precip, fires }: { counts: Record<
                 >
                   <span className="dot" aria-hidden />
                   <span className="layer-name">{l.label}</span>
-                  {l.unavailable ? <span className="layer-meta">Phase {l.phase}</span> : l.categories.length ? <span className="layer-meta num">{on ? n.toLocaleString() : ''}</span> : <span className="layer-meta">{BASES[base].label}</span>}
+                  {l.unavailable ? (
+                    <span className="layer-meta">Phase {l.phase}</span>
+                  ) : l.id === 'imagery' ? (
+                    <span className="layer-meta">{BASES[base].label}</span>
+                  ) : l.id === 'satellites' ? (
+                    <span className="layer-meta num">{on && satCount ? satCount.toLocaleString() : ''}</span>
+                  ) : l.categories.length ? (
+                    <span className="layer-meta num">{on ? n.toLocaleString() : ''}</span>
+                  ) : null}
                 </button>
               </li>
             );
