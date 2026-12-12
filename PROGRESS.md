@@ -10,7 +10,7 @@
 | 5 Earth observation | ✅ Gate passed: `/observe` before/after swipe, 7 NASA GIBS layers with live date availability, 4 verified comparisons, UTC date timeline | 2026-12-12 |
 | 6 Climate & Philippines | ⏳ Climate blocked on Copernicus account. PH preset can start | — |
 | 7 Persistence (.NET/PostGIS) | ⏳ Needs hosting decision | — |
-| 8 QA | ⏳ | — |
+| 8 QA | 🟡 QA round 1 done: 15 issues fixed, verified on production | 2026-12-12 |
 | 9 Release (terra.edrian.dev) | 🟡 MVP preview live (D-015): https://terra.edrian.dev · auto-deploys from `main` via Cloudflare Workers Builds. Phase 9 hardening still open | 2026-12-11 |
 
 ## Gate 0–2 report · 2026-12-11
@@ -56,3 +56,13 @@
 
 ## Landing page · 2026-12-12
 **Works now:** `/` is a live operations-room landing page (owner's reference style): hologram globe with live wind, quakes, storms and optional temperature or precipitation, storm, quake and peak-wind callouts, ceiling status display and four data consoles. Click the globe to dive into `/monitor` at that spot. The monitor moved to `/monitor`, and old links redirect.
+
+## QA round 1 · 2026-12-12
+An independent QA agent audited the live site and reported 15 confirmed issues. All are fixed or explained (details in `docs/TEST_REPORT.md`).
+- **Wildfires freeze (critical):** each of the 7,201 fire icons was uploaded as a separate texture, freezing the page for 7–54 s every minute. Icons now share one texture. Production: at most 1.5 s, at load only, nothing recurring.
+- **Intermittent 500/503 on pages:** pages are now served as static files instead of rendering on the Worker. Production: 60/60 page requests returned 200.
+- **Layout and mobile:** fixed the header position on content pages, added a mobile menu, removed sideways scrolling, spaced the timeline labels, moved map credits, fixed observe labels and overlapping callouts, and stopped the event list jumping during playback.
+- **Accessibility:** the layer drawer is a proper dialog (focus, Escape). Added sheet handle labels and drag, skip links, link underlines and focus outlines.
+- **Resilience:** last-good copies of USGS, EONET, IBTrACS and CelesTrak data are shared across Worker instances, so rate limits (EONET 429) no longer blank the map.
+- Gate: 91 unit and 98 e2e tests pass on the Worker build. QA and landing specs pass against https://terra.edrian.dev. CI is green (`ed7570b`).
+- Open: wildfire first load still takes 1–2 s (K-021, Phase 8). The observe idle-redraw report was not reproduced (K-022).
