@@ -8,6 +8,7 @@ const NAV = [
   { href: '/philippines', label: 'Philippines' },
   { href: '/about', label: 'About' },
 ];
+export { NAV };
 
 export function Header({ view, current, status }: { view: string; current: string; status?: React.ReactNode }) {
   return (
@@ -25,6 +26,18 @@ export function Header({ view, current, status }: { view: string; current: strin
         ))}
       </nav>
       <div className="topstatus">{status}</div>
+      {/* ≤900 px: the inline nav is hidden, so offer every section here (works without JS) */}
+      <details className="mnav">
+        <summary aria-label="Menu">Menu</summary>
+        <nav aria-label="Sections (menu)">
+          <Link href="/">Home</Link>
+          {NAV.map((n) => (
+            <Link key={n.href} href={n.href} aria-current={n.href === current ? 'page' : undefined}>
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+      </details>
     </header>
   );
 }

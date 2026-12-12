@@ -95,7 +95,7 @@ export async function loadIbtracs() {
     const parsed = parseIbtracs(await res.text());
     const newest = parsed.storms.reduce((m, s) => (s.latest.t > m ? s.latest.t : m), '');
     return { value: parsed, sourceUpdatedAt: newest || null };
-  });
+  }, { persist: true });
 }
 
 export async function loadNhc() {

@@ -272,8 +272,8 @@ export function ObserveApp() {
           <span className="obs-knob" onPointerDown={(e) => { dragging.current = true; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); }}>⇆</span>
         </div>
         <input className="obs-range" type="range" min={2} max={98} value={Math.round(split * 100)} onChange={(e) => setSplit(Number(e.target.value) / 100)} aria-label="Comparison divider position (percent from left)" />
-        <p className={`obs-label left ${availL ? '' : 'warn'}`}>BEFORE · {dl.short} · <span className="num">{left.date || '…'}</span>{left.date && ql.data && !availL ? ' · no imagery' : ''}</p>
-        <p className={`obs-label right ${availR ? '' : 'warn'}`}>AFTER · {dr.short} · <span className="num">{right.date || '…'}</span>{right.date && qr.data && !availR ? ' · no imagery' : ''}</p>
+        <p className={`obs-label left ${availL ? '' : 'warn'}`}>BEFORE · <span className="lname">{dl.short} · </span><span className="num">{left.date || '…'}</span>{left.date && ql.data && !availL ? ' · no imagery' : ''}</p>
+        <p className={`obs-label right ${availR ? '' : 'warn'}`}>AFTER · <span className="lname">{dr.short} · </span><span className="num">{right.date || '…'}</span>{right.date && qr.data && !availR ? ' · no imagery' : ''}</p>
         <button className="layers-fab btn" aria-controls="rail" aria-expanded={drawer} onClick={() => setDrawer(true)}>Compare</button>
         <p className="disclaimer">Black wedges are gaps between satellite passes; white is cloud. Dates are UTC days.</p>
       </main>

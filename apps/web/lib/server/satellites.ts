@@ -57,5 +57,5 @@ export async function loadGroup(group: SatGroup, now = Date.now()) {
     const parsed = parseGroup(await res.json(), group);
     const newest = parsed.sats.reduce((m, s) => (s.EPOCH > m ? s.EPOCH : m), '');
     return { value: parsed, sourceUpdatedAt: newest ? newest.slice(0, 19) + 'Z' : null };
-  });
+  }, { persist: true });
 }

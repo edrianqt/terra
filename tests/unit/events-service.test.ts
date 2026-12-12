@@ -126,3 +126,44 @@ describe('listEvents', () => {
     expect(calls.length).toBe(n);
   });
 });
+
+describe('shared last-good copy (Workers Cache API)', () => {
+  it('a cold isolate whose upstream fails serves the persisted copy, marked stale (QA m1)', async () => {
+    const mem = new Map<string, string>();
+    vi.stubGlobal('caches', {
+      default: {
+        match: async (r: Request) => (mem.has(r.url) ? new Response(mem.get(r.url)) : undefined),
+        put: async (r: Request, res: Response) => void mem.set(r.url, await res.text()),
+      },
+    });
+    const ok = await listEvents(q({ category: 'volcanoes' }));
+    expect(ok.total).toBeGreaterThan(0);
+    await new Promise((r) => setTimeout(r, 0)); // let the background persist finish
+    expect([...mem.keys()].some((k) => k.includes('eonet'))).toBe(true);
+
+    __resetCache(); // new isolate: empty memory
+    mode.eonet = '429';
+    vi.setSystemTime(Date.now() + 20 * 60_000); // persisted copy is older than the 15 min TTL
+    const r = await listEvents(q({ category: 'volcanoes' }));
+    expect(r.total).toBe(ok.total);
+    expect(r.stale).toBe(true);
+    expect(r.providers[0]).toMatchObject({ provider: 'eonet', ok: false, stale: true });
+  });
+
+  it('a cold isolate uses a fresh persisted copy without calling upstream', async () => {
+    const mem = new Map<string, string>();
+    vi.stubGlobal('caches', {
+      default: {
+        match: async (r: Request) => (mem.has(r.url) ? new Response(mem.get(r.url)) : undefined),
+        put: async (r: Request, res: Response) => void mem.set(r.url, await res.text()),
+      },
+    });
+    await listEvents(q({ category: 'earthquakes' }));
+    await new Promise((r) => setTimeout(r, 0));
+    __resetCache();
+    const before = calls.length;
+    const r = await listEvents(q({ category: 'earthquakes' }));
+    expect(calls.length).toBe(before);
+    expect(r.stale).toBe(false);
+  });
+});

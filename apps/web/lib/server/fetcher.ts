@@ -51,6 +51,31 @@ const inflight = new Map<string, Promise<Entry<unknown>>>();
 
 export type Cached<T> = Entry<T> & { stale: boolean; error: string | null };
 
+type CacheLike = { match(r: Request): Promise<Response | undefined>; put(r: Request, res: Response): Promise<void> };
+const edge = () => (globalThis as unknown as { caches?: { default?: CacheLike } }).caches?.default;
+const edgeKey = (key: string) => new Request(`https://terra.edrian.dev/__terra-cache/${encodeURIComponent(key)}`);
+
+/** Read a persisted entry from the Workers Cache API (shared by isolates in a data centre). */
+async function readPersisted<T>(key: string): Promise<Entry<T> | null> {
+  const c = edge();
+  if (!c) return null;
+  try {
+    const res = await c.match(edgeKey(key));
+    return res ? ((await res.json()) as Entry<T>) : null;
+  } catch {
+    return null;
+  }
+}
+async function writePersisted<T>(key: string, e: Entry<T>) {
+  const c = edge();
+  if (!c) return;
+  try {
+    await c.put(edgeKey(key), new Response(JSON.stringify(e), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } }));
+  } catch {
+    /* best effort */
+  }
+}
+
 /**
  * TTL cache with last-good fallback and request coalescing.
  * - fresh (age < ttl): return cached
@@ -61,15 +86,28 @@ export async function cached<T>(
   key: string,
   ttlMs: number,
   load: () => Promise<{ value: T; sourceUpdatedAt: string | null }>,
+  opts: { persist?: boolean } = {},
 ): Promise<Cached<T>> {
-  const hit = store.get(key) as Entry<T> | undefined;
+  let hit = store.get(key) as Entry<T> | undefined;
   const now = Date.now();
   if (hit && now - hit.fetchedAt < ttlMs) return { ...hit, stale: false, error: null };
+  // Cold isolate: a fresh shared copy avoids an upstream call; an old one is kept as the last good.
+  if (!hit && opts.persist) {
+    const p = await readPersisted<T>(key);
+    if (p) {
+      if (now - p.fetchedAt < ttlMs) {
+        store.set(key, p);
+        return { ...p, stale: false, error: null };
+      }
+      hit = p;
+    }
+  }
   let p = inflight.get(key) as Promise<Entry<T>> | undefined;
   if (!p) {
     p = load().then((r) => {
       const e: Entry<T> = { value: r.value, sourceUpdatedAt: r.sourceUpdatedAt, fetchedAt: Date.now() };
       store.set(key, e);
+      if (opts.persist) void writePersisted(key, e);
       return e;
     });
     inflight.set(key, p as Promise<Entry<unknown>>);

@@ -146,3 +146,29 @@ Screenshots: `docs/screenshots/phase-5/` (Kangaroo Island comparison at 1440/768
 Landing tests: live status lines (feeds, GFS run, 24 h quake count), four consoles, globe and anchored callouts, layer chips (aria-pressed), **globe click dives to `/monitor?cam=…,3500000`**, a callout opens the monitor with `sel=`, a CelesTrak outage is shown in the feed console and status, and old links redirect.
 **Defect found and fixed:** client-side navigation during a camera flight crashed the next page (D-029).
 Screenshots: `docs/screenshots/landing/` (1440, 768, 390 full page).
+
+---
+
+## Independent QA audit + fixes · 2026-12-12
+
+A separate QA agent, which had not seen the implementation, audited https://terra.edrian.dev at 1440/768/390 (Playwright, SwiftShader, axe-core, CPU profiles, heap). It reported 15 confirmed issues. Status:
+
+| ID | Issue | Fix | Verified by |
+|---|---|---|---|
+| C1 | Wildfires layer: 7–54 s main-thread stalls, page unresponsive | Glyphs as data URLs (shared atlas entry); skip identical rebuilds (D-033) | Long tasks over 60–75 s: max 1.0–1.9 s at load only, none recurring, heap flat 54 MB (was 141 MB) |
+| M1 | 4–7% 500/503 (1102) on pages | Static HTML assets (D-032) | workerd: pages served without the Worker (`x-opennext` absent) |
+| M2 | Header at bottom on /about, /analytics, /philippines | `.page .topbar { grid-area: auto }` | `qa.spec` M2: header y < 80 on all pages and sizes |
+| M3 | No navigation ≤900 px | Compact menu | `qa.spec` M3 |
+| M4 | Landing horizontal overflow on mobile | `overflow-x: clip` | `qa.spec` M2/M4: scrollWidth ≤ viewport on 7 pages × 3 sizes |
+| m1 | EONET 429 → empty data | Persisted last-good copy (D-034) | unit: cold isolate + 429 serves copy marked stale; fresh copy skips upstream |
+| m2 | Mobile timeline labels overlap | Every other tick ≤900 px | visual |
+| m3 | List jumps during playback (CLS 0.59) | List holds the window during playback | `qa.spec` m3: CLS < 0.1, same top row |
+| m4 | Credits hidden by sheet/timeline | Credits top-right ≤900 px | visual |
+| m5 | Observe mobile labels clip dates; divider over timeline | Dates kept, layer name hidden ≤900 px; z-order | visual |
+| m6 | Landing callouts overlap | Box-based overlap resolution (reads before writes) | visual |
+| m7 | Drawer/sheet a11y | Dialog semantics, focus, Escape, inert, action labels, drag | `qa.spec` m7 |
+| m8 | Teardown warning (shared Material) | One material per grid line | — |
+| m9 | Observe idle redraws | Not reproduced after tiles settle (K-022) | renders.mjs: 0/s |
+| m10 | Link contrast, date focus, 126 tabs to timeline | Underlines, focus outlines, skip links | `qa.spec` m10 |
+
+Gate after fixes (Worker build with static pages): **91/91 unit**, **98 e2e passed / 0 failed** (landing + monitor 47, observe + weather + tracks + api 42, QA regressions 9). Initial shell `/` 142.5 KB gzip.

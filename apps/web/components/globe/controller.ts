@@ -92,6 +92,22 @@ export function glyph(kind: (typeof CATEGORY_STYLE)[string]['glyph'], color: str
   return c;
 }
 
+const glyphUrls = new Map<string, string>();
+/**
+ * Data-URL form of a glyph. Cesium keys billboard images by URL, so every billboard with the same
+ * glyph shares ONE texture-atlas entry. (Passing a canvas creates a new atlas entry per billboard:
+ * with 7,000+ wildfire icons that cost tens of seconds of atlas packing — QA C1.)
+ */
+export function glyphUrl(kind: (typeof CATEGORY_STYLE)[string]['glyph'], color: string, size = 16): string {
+  const key = `${kind}${color}${size}`;
+  let u = glyphUrls.get(key);
+  if (!u) {
+    u = glyph(kind, color, size).toDataURL('image/png');
+    glyphUrls.set(key, u);
+  }
+  return u;
+}
+
 export class GlobeController {
   private viewer: CesiumNS.Viewer;
   private handler: CesiumNS.ScreenSpaceEventHandler;
@@ -257,14 +273,15 @@ export class GlobeController {
   private drawGraticule() {
     const C = this.C;
     const { meridians, parallels } = graticule(15, 2);
-    const mat = C.Material.fromType('Color', { color: C.Color.fromCssColorString('#438EFF').withAlpha(0.24) });
-    const eq = C.Material.fromType('Color', { color: C.Color.fromCssColorString('#4DE2BD').withAlpha(0.32) });
+    // One material per line: a shared Material gets destroyed once per polyline on teardown (QA m8).
+    const blue = C.Color.fromCssColorString('#438EFF').withAlpha(0.24);
+    const teal = C.Color.fromCssColorString('#4DE2BD').withAlpha(0.32);
     for (const line of [...meridians, ...parallels]) {
       const isEq = line.every((p) => p[1] === 0);
       this.grid.add({
         positions: C.Cartesian3.fromDegreesArrayHeights(line.flatMap(([lon, lat]) => [lon, lat, 3000])),
         width: 1,
-        material: isEq ? eq : mat,
+        material: C.Material.fromType('Color', { color: isEq ? teal : blue }),
       });
     }
   }
@@ -327,8 +344,13 @@ export class GlobeController {
   }
 
   /** Replace drawn events. Earthquakes → point primitives (size = magnitude, colour = depth). EONET → glyph billboards. */
+  private eventsSig = '';
   setEvents(events: CanonicalEvent[]) {
     const C = this.C;
+    // Polls return new objects with identical content most of the time: rebuild only on real changes.
+    const sig = `${events.length}|${events.map((e) => `${e.id}@${e.updatedAt ?? e.observedAt}`).join(',')}`;
+    if (sig === this.eventsSig) return;
+    this.eventsSig = sig;
     this.quakes.removeAll();
     this.eonet.removeAll();
     this.lines.removeAll();
@@ -365,7 +387,7 @@ export class GlobeController {
         const prim = this.eonet.add({
           id: ev.id,
           position: C.Cartesian3.fromDegrees(anchor[0], anchor[1], 8000),
-          image: glyph(style.glyph, style.color, size),
+          image: glyphUrl(style.glyph, style.color, size),
           width: size,
           height: size,
           scaleByDistance: new C.NearFarScalar(1.5e6, 1.5, 2.5e7, 0.8),

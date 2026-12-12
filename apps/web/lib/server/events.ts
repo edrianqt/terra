@@ -22,7 +22,7 @@ export async function loadUsgs(window: UsgsWindow) {
     const res = await fetchUpstream(USGS_FEEDS[window]);
     const parsed = parseUsgs(await res.json(), nowIso());
     return { value: parsed, sourceUpdatedAt: parsed.sourceUpdatedAt };
-  });
+  }, { persist: true });
 }
 
 export async function loadEonet() {
@@ -32,7 +32,7 @@ export async function loadEonet() {
     // EONET has no feed-level timestamp; newest observation is the best available proxy.
     const newest = parsed.events.reduce((m, e) => (e.observedAt > m ? e.observedAt : m), '');
     return { value: parsed, sourceUpdatedAt: newest || null };
-  });
+  }, { persist: true });
 }
 
 function status(provider: ProviderStatus['provider'], r: PromiseSettledResult<{ fetchedAt: number; sourceUpdatedAt: string | null; stale: boolean; error: string | null }>, count: number): ProviderStatus {

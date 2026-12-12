@@ -1,5 +1,5 @@
 'use client';
-import { use, useEffect, useMemo, useState } from 'react';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { browser } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { Header } from './Header';
@@ -45,6 +45,10 @@ export function MonitorApp({ view = 'Global monitor', current = '/monitor', defa
   const qe = useEventsQuery(win, 'eonet', wantEonet);
   const q = useMemo(() => mergeQueries([active.includes('earthquakes') ? qq : null, wantEonet ? qe : null]), [qq, qe, active, wantEonet]);
   const visible = useVisibleEvents(q.data?.data, active, minMag, cursor);
+  // During playback the globe animates, but the list keeps the whole window so rows don't jump (QA m3).
+  const playing = useTerra((s) => s.playing);
+  const windowEvents = useVisibleEvents(q.data?.data, active, minMag, null);
+  const listEvents = playing ? windowEvents : visible;
 
   // Phase 3: atmosphere + hotspots
   const wx = useTerra((s) => s.wx);
@@ -68,6 +72,33 @@ export function MonitorApp({ view = 'Global monitor', current = '/monitor', defa
     }),
     [windField, weatherOn, wx.temp, wx.precip, gfs.data, precip.data, fires.data, active, satList, stormList],
   );
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (drawerOpen) {
+      closeRef.current?.focus();
+      const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false);
+      addEventListener('keydown', onKey);
+      wasOpen.current = true;
+      return () => removeEventListener('keydown', onKey);
+    }
+    if (wasOpen.current) fabRef.current?.focus();
+    wasOpen.current = false;
+  }, [drawerOpen, setDrawer]);
+  const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 900px)').matches);
+  useEffect(() => {
+    const m = matchMedia('(max-width: 900px)');
+    const f = () => setNarrow(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  // Sheet handle: tap cycles peek → half → full → peek; vertical drag picks the next state up/down.
+  const drag = useRef<{ y: number } | null>(null);
+  const dragged = useRef(false);
+  const SHEETS = ['peek', 'half', 'full'] as const;
+  const sheetIdx = SHEETS.indexOf(sheet);
+  const sheetLabel = sheet === 'peek' ? 'Expand panel' : sheet === 'half' ? 'Expand panel to full height' : 'Collapse panel';
   const [imagery, setImagery] = useState<{ ok: boolean; failedTiles: number; date: string | null } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -124,14 +155,23 @@ export function MonitorApp({ view = 'Global monitor', current = '/monitor', defa
 
   return (
     <div className="app" data-sheet={sheet} data-drawer={drawerOpen ? 'open' : 'closed'}>
+      <a className="skip" href="#ev-h">Skip to event list</a>
+      <a className="skip" href="#timeline">Skip to timeline</a>
       <Header view={view} current={current} status={status} />
-      <aside className="panel rail" aria-label="Data layers and filters" id="rail">
-        <button className="drawer-close icon-btn" aria-label="Close layers" onClick={() => setDrawer(false)}>×</button>
+      <aside
+        className="panel rail"
+        aria-label="Data layers and filters"
+        id="rail"
+        role={narrow && drawerOpen ? 'dialog' : undefined}
+        aria-modal={narrow && drawerOpen ? true : undefined}
+        inert={narrow && !drawerOpen ? true : undefined}
+      >
+        <button ref={closeRef} className="drawer-close icon-btn" aria-label="Close layers" onClick={() => setDrawer(false)}>×</button>
         <LayerRail counts={counts} all={q.data?.data} gfs={gfs} precip={precip} fires={fires.data} satCount={satList.length} />
       </aside>
       <main className="stage" aria-label="Globe">
         <Globe events={visible} onImagery={setImagery} weather={weather} />
-        <button className="layers-fab btn" aria-controls="rail" aria-expanded={drawerOpen} onClick={() => setDrawer(true)}>Layers</button>
+        <button ref={fabRef} className="layers-fab btn" aria-controls="rail" aria-expanded={drawerOpen} onClick={() => setDrawer(true)}>Layers</button>
         <div className="stage-notes" aria-live="polite">
           {q.data?.warnings.filter((w) => w.code !== 'non-earthquake-excluded').map((w) => (
             <p key={w.code + w.provider} className={`note ${w.code === 'stale' || w.code === 'unavailable' ? 'warn' : ''}`}>
@@ -145,7 +185,32 @@ export function MonitorApp({ view = 'Global monitor', current = '/monitor', defa
         <p className="disclaimer">Informational visualization, not an official warning system. For emergencies, follow your national agency.</p>
       </main>
       <aside className="panel inspector" aria-label="Inspector and event list">
-        <button className="sheet-handle" aria-label={sheet === 'peek' ? 'Expand panel' : 'Collapse panel'} onClick={() => setSheet(sheet === 'peek' ? 'half' : sheet === 'half' ? 'full' : 'peek')}>
+        <button
+          className="sheet-handle"
+          aria-label={sheetLabel}
+          aria-expanded={sheet !== 'peek'}
+          onPointerDown={(e) => {
+            drag.current = { y: e.clientY };
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+          }}
+          onPointerUp={(e) => {
+            const d = drag.current;
+            drag.current = null;
+            if (!d) return;
+            const dy = e.clientY - d.y;
+            if (Math.abs(dy) > 24) {
+              dragged.current = true; // swallow the click that follows a drag
+              setSheet(SHEETS[Math.max(0, Math.min(2, sheetIdx + (dy < 0 ? 1 : -1)))]);
+            }
+          }}
+          onClick={() => {
+            if (dragged.current) {
+              dragged.current = false;
+              return;
+            }
+            setSheet(SHEETS[(sheetIdx + 1) % 3]);
+          }}
+        >
           <span />
         </button>
         <Boundary label="Inspector" resetKey={selectedId}>
@@ -168,7 +233,7 @@ export function MonitorApp({ view = 'Global monitor', current = '/monitor', defa
           </Boundary>
         )}
         <Boundary label="Event list">
-          <EventList events={visible} />
+          <EventList events={listEvents} />
         </Boundary>
       </aside>
       <footer className="panel timeline-bar">

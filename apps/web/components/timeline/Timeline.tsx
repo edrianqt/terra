@@ -48,7 +48,7 @@ export function Timeline({ histogram }: { histogram: number[] }) {
   const max = Math.max(1, ...histogram);
 
   return (
-    <div className="timeline" role="group" aria-label="UTC timeline">
+    <div className="timeline" role="group" aria-label="UTC timeline" id="timeline" tabIndex={-1}>
       <button className="play" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause playback' : 'Play events through the time window'}>
         {playing ? '❚❚' : '▶'}
       </button>

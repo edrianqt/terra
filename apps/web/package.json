@@ -13,9 +13,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "build:worker": "opennextjs-cloudflare build"
+    "preview": "opennextjs-cloudflare build && node scripts/static-html.mjs && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && node scripts/static-html.mjs && opennextjs-cloudflare deploy",
+    "build:worker": "opennextjs-cloudflare build && node scripts/static-html.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",

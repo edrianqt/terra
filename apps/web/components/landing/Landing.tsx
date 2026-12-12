@@ -21,6 +21,8 @@ const NAV = [
   ['/monitor', 'Monitor'],
   ['/observe', 'Observe'],
   ['/satellites', 'Satellites'],
+  ['/analytics', 'Analytics'],
+  ['/philippines', 'Philippines'],
   ['/about', 'About'],
 ] as const;
 
@@ -115,6 +117,13 @@ export function Landing() {
     return c;
   }, [storms, q.max, atmo]);
 
+  // Old shared monitor links (/?layers=…) — the server redirect cannot run when / is served as a static
+  // asset, so forward them here with the query intact.
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    if (['layers', 'sel', 'cam', 'w', 'minmag', 'base', 'wx'].some((k) => q.has(k))) location.replace(`/monitor${location.search}`);
+  }, []);
+
   // ---------- globe lifecycle ----------
   useEffect(() => {
     if (noGl) return;
@@ -180,7 +189,7 @@ export function Landing() {
       const c = ctl.current;
       if (c) {
         // Project, then nudge overlapping labels apart vertically (anchors stay exact).
-        const placed: Array<{ el: HTMLButtonElement; x: number; y: number }> = [];
+        const placed: Array<{ el: HTMLButtonElement; x: number; y: number; bw: number; bh: number }> = [];
         for (const co of callouts) {
           const el = calloutEls.current.get(co.key);
           if (!el) continue;
@@ -189,22 +198,27 @@ export function Landing() {
             el.dataset.vis = '0';
             continue;
           }
-          el.dataset.vis = '1';
-          placed.push({ el, x: p.x, y: p.y });
+          placed.push({ el, x: p.x, y: p.y, bw: el.offsetWidth || 160, bh: el.offsetHeight || 32 }); // reads before any writes
         }
         placed.sort((a, b) => a.y - b.y);
         const w = host.current?.clientWidth ?? 0;
-        let lastY = -Infinity;
-        let lastX = -Infinity;
+        // Resolve overlaps with real label boxes (flipped labels extend leftward); anchors stay exact.
+        const boxes: Array<{ l: number; r: number; t: number; b: number }> = [];
         for (const p of placed) {
-          const dy = Math.abs(p.x - lastX) < 190 && p.y - lastY < 40 ? lastY + 40 - p.y : 0;
-          // Labels on the right of the disc point leftward so they stay on screen.
           const flip = p.x > w * 0.58;
+          const { bw, bh } = p;
+          p.el.dataset.vis = '1';
+          const l = flip ? p.x - bw : p.x;
+          let t = p.y - 14;
+          for (let guard = 0; guard < 6; guard++) {
+            const hit = boxes.find((o) => l < o.r && l + bw > o.l && t < o.b && t + bh > o.t);
+            if (!hit) break;
+            t = hit.b + 4;
+          }
+          boxes.push({ l, r: l + bw, t, b: t + bh });
           p.el.dataset.flip = flip ? '1' : '0';
+          p.el.style.setProperty('--dy', `${t - (p.y - 14)}px`);
           p.el.style.transform = `translate(${p.x}px, ${p.y}px)${flip ? ' translateX(-100%)' : ''}`;
-          p.el.style.setProperty('--dy', `${dy}px`);
-          lastY = p.y + dy;
-          lastX = p.x;
         }
       }
       raf = requestAnimationFrame(loop);

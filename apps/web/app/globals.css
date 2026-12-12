@@ -461,3 +461,42 @@ input[type="range"] { width: 100%; accent-color: var(--signal); }
 @media (prefers-reduced-motion: reduce) {
   .lp-holo { transition: none; }
 }
+
+/* =====================================================================
+   QA fixes (2026-12-12)
+   ===================================================================== */
+/* M2: content pages have no grid areas — let the header flow at the top */
+.page .topbar { grid-area: auto; }
+.page { grid-template-rows: auto 1fr; }
+/* M3: compact menu for ≤900 px */
+.mnav { display: none; position: relative; }
+.mnav summary { list-style: none; cursor: pointer; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 8px; color: var(--text); }
+.mnav summary::-webkit-details-marker { display: none; }
+.mnav nav { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; display: grid; min-width: 180px; padding: 6px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+.mnav nav a { padding: 8px 10px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: 14px; }
+.mnav nav a[aria-current="page"] { color: var(--signal); }
+@media (max-width: 900px) {
+  .mnav { display: block; margin-left: 8px; }
+  .page { padding: 0 12px; }
+  .page .topbar { gap: 10px; }
+  /* M4: spinning rings must never widen the page */
+  .lp { overflow-x: clip; }
+  /* m2: timeline ticks — every other label on small screens */
+  .tl-ticks span:nth-child(even) { display: none; }
+  .tl-ticks { white-space: nowrap; }
+  /* m4: keep imagery credits visible above sheets / bars */
+  .cesium-widget-credits { top: 8px !important; bottom: auto !important; right: 8px !important; left: auto !important; }
+  /* m5: observe — compact labels, divider under the timeline bar */
+  .obs-label .lname { display: none; }
+  .obs-label { max-width: 46%; }
+  .obs .timeline-bar { z-index: 16; }
+}
+.lp-nav { flex-wrap: wrap; justify-content: flex-end; }
+.tl-ticks span { white-space: nowrap; }
+.obs-divider { z-index: 2; }
+/* m10: links inside prose are underlined (not colour-only) */
+.page-body a, .fine a, .card a { text-decoration: underline; }
+.date-row input:focus-visible, .obs-side select:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+/* skip links */
+.skip { position: absolute; left: 8px; top: -40px; z-index: 100; padding: 6px 10px; border-radius: 6px; background: var(--signal); color: #04110d; font-size: 13px; text-decoration: none; }
+.skip:focus { top: 8px; }
