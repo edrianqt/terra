@@ -20,7 +20,7 @@ test('wind particles draw from the live GFS field, with run + valid time shown',
   const errs: string[] = [];
   page.on('pageerror', (e) => errs.push(e.message));
   const gfs = page.waitForResponse((r) => r.url().includes('/api/fields/gfs'));
-  await page.goto('/?layers=weather&wx=wind&w=24h');
+  await page.goto('/monitor?layers=weather&wx=wind&w=24h');
   expect((await gfs).status()).toBe(200);
   await openRail(page);
   await expect(page.getByText(/GFS run \d{4}-\d\d-\d\d \d\d:\d\dZ \+\d+ h/)).toBeVisible({ timeout: 30_000 });
@@ -32,7 +32,7 @@ test('wind particles draw from the live GFS field, with run + valid time shown',
 });
 
 test('temperature and precipitation layers show legends with units and dates', async ({ page }, info) => {
-  await page.goto('/?layers=weather&wx=temp,precip&w=24h');
+  await page.goto('/monitor?layers=weather&wx=temp,precip&w=24h');
   await openRail(page);
   await expect(page.getByText('Temperature °C')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Rain rate mm\/hr · NASA IMERG \d{4}-\d\d-\d\d/)).toBeVisible({ timeout: 30_000 });
@@ -43,7 +43,7 @@ test('temperature and precipitation layers show legends with units and dates', a
 
 test('clicking open ground probes Open-Meteo + GFS conditions at that point', async ({ page }) => {
   test.skip(isMobile(page), 'pointer probe tested on desktop/tablet');
-  await page.goto('/?layers=weather&wx=wind&w=24h');
+  await page.goto('/monitor?layers=weather&wx=wind&w=24h');
   await expect.poll(() => windPixels(page), { timeout: 30_000 }).toBeGreaterThan(0);
   const box = (await page.locator('.globe-host canvas').first().boundingBox())!;
   const point = page.waitForResponse((r) => r.url().includes('/api/point'));
@@ -59,7 +59,7 @@ test('clicking open ground probes Open-Meteo + GFS conditions at that point', as
 
 test('GFS outage → explicit unavailable message and no particles drawn', async ({ page }) => {
   await page.route('**/api/fields/gfs', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'GFS unavailable', message: 'NOMADS responded 503' }) }));
-  await page.goto('/?layers=weather&wx=wind&w=24h');
+  await page.goto('/monitor?layers=weather&wx=wind&w=24h');
   await openRail(page);
   await expect(page.getByText(/GFS unavailable: NOMADS responded 503\. No field is drawn\./)).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(2000);
@@ -70,7 +70,7 @@ test('reduced motion → static wind direction ticks instead of animation', asyn
   test.skip(info.project.name !== 'desktop-1440', 'once');
   const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
-  await page.goto('/?layers=weather&wx=wind&w=24h');
+  await page.goto('/monitor?layers=weather&wx=wind&w=24h');
   await expect.poll(() => windPixels(page), { timeout: 30_000 }).toBeGreaterThan(200);
   // Ticks are redrawn only when the globe re-renders (e.g. imagery tiles arriving); once the
   // scene settles, the frame must stay identical (no animation).
@@ -85,7 +85,7 @@ test('reduced motion → static wind direction ticks instead of animation', asyn
 });
 
 test('FIRMS hotspots state the missing key instead of showing anything', async ({ page }) => {
-  await page.goto('/?layers=wildfires&w=7d');
+  await page.goto('/monitor?layers=wildfires&w=7d');
   await openRail(page);
   await expect(page.getByText(/NASA FIRMS hotspots need a MAP_KEY/)).toBeVisible({ timeout: 30_000 });
 });

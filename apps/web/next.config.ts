@@ -16,6 +16,16 @@ const nextConfig: NextConfig = {
       '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' },
     },
   },
+  // The monitor moved from / to /monitor (the landing page took /). Shared links keep working:
+  // any / URL carrying monitor state redirects with its query string intact.
+  async redirects() {
+    return ['layers', 'sel', 'cam', 'w', 'minmag', 'base', 'wx'].map((key) => ({
+      source: '/',
+      has: [{ type: 'query' as const, key }],
+      destination: '/monitor',
+      permanent: false,
+    }));
+  },
   async headers() {
     return [
       {

@@ -20,7 +20,7 @@ async function openList(page: Page) {
 
 test('loads live data with no hydration or runtime errors', async ({ page }, info) => {
   const errs = collectErrors(page);
-  await page.goto('/');
+  await page.goto('/monitor');
   await expect(page.getByRole('heading', { name: 'Global monitor' })).toBeVisible();
   await expect(page.locator('.tag.live, .tag.warn')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.globe-host canvas')).toBeVisible();
@@ -33,7 +33,7 @@ test('loads live data with no hydration or runtime errors', async ({ page }, inf
 
 test('selecting an event fills the inspector, links the source and updates the URL', async ({ page }, info) => {
   const errs = collectErrors(page);
-  await page.goto('/?layers=earthquakes&w=24h');
+  await page.goto('/monitor?layers=earthquakes&w=24h');
   await openList(page);
   const first = page.locator('.evlist-ul .ev').first();
   await expect(first).toBeVisible({ timeout: 30_000 });
@@ -51,7 +51,7 @@ test('selecting an event fills the inspector, links the source and updates the U
 
 test('EONET event shows grouped observation history from /api/events/{id}', async ({ page }) => {
   const errs = collectErrors(page);
-  await page.goto('/?layers=volcanoes&w=7d');
+  await page.goto('/monitor?layers=volcanoes&w=7d');
   await openList(page);
   const first = page.locator('.evlist-ul .ev').first();
   await expect(first).toBeVisible({ timeout: 30_000 });
@@ -64,7 +64,7 @@ test('EONET event shows grouped observation history from /api/events/{id}', asyn
 
 test('layer toggles and magnitude filter change what is shown', async ({ page }) => {
   test.skip(isMobile(page), 'rail is a drawer on mobile; covered by the drawer test');
-  await page.goto('/?layers=earthquakes&w=7d');
+  await page.goto('/monitor?layers=earthquakes&w=7d');
   const count = page.locator('.evlist-head .num');
   await expect(count).not.toHaveText('0', { timeout: 30_000 });
   const before = Number((await count.textContent())!.replace(/,/g, ''));
@@ -80,7 +80,7 @@ test('layer toggles and magnitude filter change what is shown', async ({ page })
 });
 
 test('time window switch refetches with a new range; playback runs and returns to live', async ({ page }) => {
-  await page.goto('/?layers=earthquakes&w=7d');
+  await page.goto('/monitor?layers=earthquakes&w=7d');
   await expect(page.locator('.tl-now')).toHaveText('LIVE', { timeout: 30_000 });
   const req = page.waitForRequest((r) => r.url().includes('/api/events') && r.url().includes('earthquakes'));
   await page.getByRole('radio', { name: '24H' }).click();
@@ -92,7 +92,7 @@ test('time window switch refetches with a new range; playback runs and returns t
 });
 
 test('a shared URL restores the view', async ({ page }) => {
-  await page.goto('/?layers=earthquakes,volcanoes&w=24h&minmag=2.5');
+  await page.goto('/monitor?layers=earthquakes,volcanoes&w=24h&minmag=2.5');
   await expect(page.getByRole('radio', { name: '24H' })).toHaveAttribute('aria-checked', 'true');
   if (!isMobile(page)) {
     await expect(page.getByRole('button', { name: /^Volcanoes/ })).toHaveAttribute('aria-pressed', 'true');
@@ -102,7 +102,7 @@ test('a shared URL restores the view', async ({ page }) => {
 
 test('feed outage → explicit unavailable state, no fake data', async ({ page }) => {
   await page.route('**/api/events?*', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'upstream failure', message: 'USGS responded 503' }) }));
-  await page.goto('/?layers=earthquakes');
+  await page.goto('/monitor?layers=earthquakes');
   await expect(page.locator('.tag.bad')).toHaveText(/Feeds unavailable/, { timeout: 30_000 });
   await openList(page);
   await expect(page.getByText('No events match')).toBeVisible();
@@ -117,7 +117,7 @@ test('stale payload is labelled as stale/degraded', async ({ page }) => {
     body.warnings.push({ provider: 'usgs', code: 'stale', message: 'USGS responded 429' });
     await r.fulfill({ response: res, json: body });
   });
-  await page.goto('/?layers=earthquakes');
+  await page.goto('/monitor?layers=earthquakes');
   await expect(page.locator('.tag.warn')).toContainText('Degraded', { timeout: 30_000 });
   await expect(page.locator('.note.warn').first()).toContainText('429');
 });
@@ -130,7 +130,7 @@ test('no WebGL → globe fallback message while list keeps working', async ({ pa
       return /webgl/.test(t) ? null : orig.call(this, t as '2d', ...(a as []));
     };
   });
-  await page.goto('/?layers=earthquakes&w=24h');
+  await page.goto('/monitor?layers=earthquakes&w=24h');
   await expect(page.getByText(/WebGL is not available/)).toBeVisible({ timeout: 30_000 });
   await openList(page);
   await expect(page.locator('.evlist-ul .ev').first()).toBeVisible({ timeout: 30_000 });
@@ -138,7 +138,7 @@ test('no WebGL → globe fallback message while list keeps working', async ({ pa
 
 test('keyboard: layers are reachable and toggle with Enter, focus is visible', async ({ page }) => {
   test.skip(isMobile(page), 'desktop keyboard path');
-  await page.goto('/?layers=earthquakes');
+  await page.goto('/monitor?layers=earthquakes');
   const wild = page.getByRole('button', { name: /^Wildfires/ });
   await wild.focus();
   await expect(wild).toBeFocused();
@@ -150,7 +150,7 @@ test('keyboard: layers are reachable and toggle with Enter, focus is visible', a
 
 test('mobile: layer drawer and bottom sheet', async ({ page }, info) => {
   test.skip(!isMobile(page), 'mobile only');
-  await page.goto('/?layers=earthquakes');
+  await page.goto('/monitor?layers=earthquakes');
   await page.getByRole('button', { name: 'Layers', exact: true }).click();
   await expect(page.locator('#rail')).toBeInViewport();
   await page.waitForTimeout(400);

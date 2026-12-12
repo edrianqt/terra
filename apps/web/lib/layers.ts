@@ -31,10 +31,11 @@ export const LAYERS: LayerDef[] = [
 export const layerById = Object.fromEntries(LAYERS.map((l) => [l.id, l])) as Record<LayerId, LayerDef>;
 export const layerForCategory = (c: Category): LayerId | null => LAYERS.find((l) => l.categories.includes(c))?.id ?? null;
 
-export type BaseImagery = 'relief' | 'truecolor' | 'night';
+export type BaseImagery = 'relief' | 'truecolor' | 'night' | 'bluemarble';
 export const BASES: Record<BaseImagery, { label: string; layer: string; matrix: string; ext: string; dated: boolean; note: string }> = {
   relief: { label: 'Relief', layer: 'BlueMarble_ShadedRelief_Bathymetry', matrix: 'GoogleMapsCompatible_Level8', ext: 'jpeg', dated: false, note: 'NASA Blue Marble shaded relief + bathymetry (static composite)' },
   truecolor: { label: 'True colour', layer: 'VIIRS_NOAA20_CorrectedReflectance_TrueColor', matrix: 'GoogleMapsCompatible_Level9', ext: 'jpg', dated: true, note: 'NOAA-20 VIIRS corrected reflectance, daily mosaic (UTC date); gaps and clouds are real' },
+  bluemarble: { label: 'Blue Marble', layer: 'BlueMarble_NextGeneration', matrix: 'GoogleMapsCompatible_Level8', ext: 'jpeg', dated: false, note: 'NASA Blue Marble Next Generation (static cloud-free composite)' },
   night: { label: 'Night lights', layer: 'VIIRS_Black_Marble', matrix: 'GoogleMapsCompatible_Level8', ext: 'png', dated: true, note: 'VIIRS Black Marble 2016 annual composite' },
 };
 

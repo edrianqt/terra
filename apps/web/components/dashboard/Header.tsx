@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 const NAV = [
-  { href: '/', label: 'Monitor' },
+  { href: '/monitor', label: 'Monitor' },
   { href: '/observe', label: 'Observe' },
   { href: '/analytics', label: 'Analytics' },
   { href: '/satellites', label: 'Satellites' },

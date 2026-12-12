@@ -27,7 +27,7 @@ const Globe = dynamic(() => import('@/components/globe/Globe').then((m) => m.Glo
 
 const EMPTY: never[] = [];
 
-export function MonitorApp({ view = 'Global monitor', current = '/', defaultLayers }: { view?: string; current?: string; defaultLayers?: LayerId[] } = {}) {
+export function MonitorApp({ view = 'Global monitor', current = '/monitor', defaultLayers }: { view?: string; current?: string; defaultLayers?: LayerId[] } = {}) {
   // Live data, the current time and the URL only exist in the browser; the server renders <MonitorShell/>.
   use(browser('The monitor reads live feeds, the current time and the shared view from the URL.'));
   useUrlState(defaultLayers);

@@ -2,7 +2,7 @@ import { Header } from './Header';
 import { LAYERS } from '@/lib/layers';
 
 /** Static, prerendered shell shown before the browser-only monitor hydrates (and to crawlers). */
-export function MonitorShell({ view = 'Global monitor', current = '/' }: { view?: string; current?: string } = {}) {
+export function MonitorShell({ view = 'Global monitor', current = '/monitor' }: { view?: string; current?: string } = {}) {
   return (
     <div className="app">
       <Header view={view} current={current} status={<span className="tag">Connecting…</span>} />

@@ -13,7 +13,7 @@ export function Pending({ view, current, phase, what, needs }: { view: string; c
           </p>
           {needs && <p className="fine">Dependency: {needs}</p>}
           <p className="fine">
-            Live now: <Link href="/">Global monitor</Link> (USGS earthquakes, NASA EONET wildfires, cyclones, volcanoes and sea ice). See <Link href="/about">About</Link> for sources and limitations.
+            Live now: <Link href="/monitor">Global monitor</Link> (USGS earthquakes, NASA EONET wildfires, cyclones, volcanoes and sea ice). See <Link href="/about">About</Link> for sources and limitations.
           </p>
         </div>
       </div>

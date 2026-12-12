@@ -70,7 +70,7 @@ test('CelesTrak outage → explicit unavailable state, no positions', async ({ p
 });
 
 test('cyclone tracks (live IBTrACS): list, selection, best-track wording, NHC status', async ({ page }, info) => {
-  await page.goto('/?layers=cyclones&w=7d');
+  await page.goto('/monitor?layers=cyclones&w=7d');
   await openSheet(page);
   const list = page.getByRole('region', { name: /Cyclone tracks/ });
   const first = list.getByRole('button').first();

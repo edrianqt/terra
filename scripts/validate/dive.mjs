@@ -1,0 +1,14 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch({ args: ['--use-angle=swiftshader','--enable-unsafe-swiftshader'], proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+p.on('pageerror', (e) => console.log('PAGEERROR', (e.stack || e.message).slice(0, 1500)));
+p.on('console', (m) => ['error','warning'].includes(m.type()) && !/503/.test(m.text()) && console.log('CONSOLE', m.text().slice(0, 300)));
+await p.goto('http://localhost:3100/');
+await p.waitForTimeout(12000);
+const box = await p.locator('.lp-globe').boundingBox();
+await p.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.4);
+await p.waitForTimeout(9000);
+console.log('URL', p.url());
+console.log((await p.locator('body').innerText()).slice(0, 300).replace(/\n/g, ' | '));
+await p.screenshot({ path: '/tmp/shots/dive.png' });
+await b.close();

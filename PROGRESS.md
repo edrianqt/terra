@@ -53,3 +53,6 @@
 ## Gate 5 report · 2026-12-12
 **Works now:** `/observe` Observation lab. It offers 7 NASA GIBS layers (true colour, false colour, NDVI, precipitation, night lights), a before/after date for each side, and a draggable or keyboard divider over one shared camera. Live date availability includes gaps, with honest "no imagery" states. Four comparisons were verified against the actual tiles (Kangaroo Island fire scar, Indus floods, Typhoon Odette, night lights). It also has a UTC date timeline with play, a Worldview deep link and a shareable URL.
 **Next:** Phase 6 (climate anomalies: needs a Copernicus account; Philippines preset: no dependency).
+
+## Landing page · 2026-12-12
+**Works now:** `/` is a live operations-room landing page (owner's reference style): hologram globe with live wind, quakes, storms and optional temperature or precipitation, storm, quake and peak-wind callouts, ceiling status display and four data consoles. Click the globe to dive into `/monitor` at that spot. The monitor moved to `/monitor`, and old links redirect.

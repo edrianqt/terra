@@ -130,3 +130,19 @@ Screenshots: `docs/screenshots/phase-4/` (ISS with orbit, cyclone track, at 1440
 **Other:** the divider is keyboard-operable (ArrowLeft → `split=0.480`, divider at 48%). The view is shareable via URL. Domain parsing is tested on 7 dated DescribeDomains fixtures (gaps, annual, future, malformed).
 
 Screenshots: `docs/screenshots/phase-5/` (Kangaroo Island comparison at 1440/768/390).
+
+---
+
+## Landing "operations room" · 2026-12-12 · PASSED
+
+| Check | Result |
+|---|---|
+| typecheck / eslint | ✅ / ✅ 0 problems |
+| `npm test` | ✅ **89 / 89** (8 files), including landing statistics vs numpy recompute (global mean 2 m T 13.56 °C, peak wind 49.27 m/s @ 10°S 76°E, zonal means) |
+| OpenNext Worker build + workerd | ✅ `/` 200, legacy `/?layers=…` 307 → `/monitor?layers=…` |
+| E2E on Worker (1440 / 768 / 390) | ✅ **89 passed**, 0 failed (landing + monitor 47, observe + weather + tracks + api 42) |
+| Initial shell JS (before load) | ✅ `/` 142.5 KB gzip · `/monitor` 182 KB gzip (target < 250 KB). Cesium 1.3 MB lazy |
+
+Landing tests: live status lines (feeds, GFS run, 24 h quake count), four consoles, globe and anchored callouts, layer chips (aria-pressed), **globe click dives to `/monitor?cam=…,3500000`**, a callout opens the monitor with `sel=`, a CelesTrak outage is shown in the feed console and status, and old links redirect.
+**Defect found and fixed:** client-side navigation during a camera flight crashed the next page (D-029).
+Screenshots: `docs/screenshots/landing/` (1440, 768, 390 full page).

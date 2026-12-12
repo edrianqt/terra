@@ -117,14 +117,19 @@ export class GlobeController {
   private byId = new Map<string, { ev: CanonicalEvent; prim: CesiumNS.PointPrimitive | CesiumNS.Billboard }>();
   private selectedId: string | null = null;
   private disposed = false;
+  private mode: 'monitor' | 'landing' = 'monitor';
+  private spinRaf = 0;
+  private spinIdleUntil = 0;
   private removeListeners: Array<() => void> = [];
 
   constructor(
     private C: Cesium,
     container: HTMLElement,
     private cb: ControllerEvents,
-    initial: { base: BaseImagery; camera: { lon: number; lat: number; height: number } | null },
+    initial: { base: BaseImagery; camera: { lon: number; lat: number; height: number } | null; mode?: 'monitor' | 'landing' },
   ) {
+    this.mode = initial.mode ?? 'monitor';
+    const landing = this.mode === 'landing';
     const viewer = new C.Viewer(container, {
       baseLayer: false,
       animation: false,
@@ -141,12 +146,12 @@ export class GlobeController {
       maximumRenderTimeChange: Infinity,
       skyBox: false,
       msaaSamples: 4,
-      contextOptions: { webgl: { alpha: false, preserveDrawingBuffer: false } },
+      contextOptions: { webgl: { alpha: landing, preserveDrawingBuffer: false } },
     });
     this.viewer = viewer;
     this.host = container;
     const scene = viewer.scene;
-    scene.backgroundColor = C.Color.fromCssColorString('#080E18');
+    scene.backgroundColor = landing ? C.Color.TRANSPARENT : C.Color.fromCssColorString('#080E18');
     if (scene.sun) scene.sun.show = false;
     if (scene.moon) scene.moon.show = false;
     scene.fog.enabled = false;
@@ -160,8 +165,19 @@ export class GlobeController {
       scene.skyAtmosphere.show = true;
       scene.skyAtmosphere.hueShift = 0.05;
       scene.skyAtmosphere.saturationShift = 0.1;
-      scene.skyAtmosphere.brightnessShift = -0.25;
+      scene.skyAtmosphere.brightnessShift = landing ? 0.15 : -0.25;
       scene.skyAtmosphere.atmosphereLightIntensity = 14;
+    }
+    if (landing) {
+      scene.screenSpaceCameraController.enableZoom = false;
+      scene.screenSpaceCameraController.enableTilt = false;
+      scene.screenSpaceCameraController.enableLook = false;
+      scene.globe.showGroundAtmosphere = true;
+      const pause = () => (this.spinIdleUntil = performance.now() + 5000);
+      for (const ev of ['pointerdown', 'wheel', 'touchstart'] as const) {
+        scene.canvas.addEventListener(ev, pause, { passive: true });
+        this.removeListeners.push(() => scene.canvas.removeEventListener(ev, pause));
+      }
     }
     scene.screenSpaceCameraController.minimumZoomDistance = 50_000;
     scene.screenSpaceCameraController.maximumZoomDistance = 60_000_000;
@@ -281,6 +297,11 @@ export class GlobeController {
     layer.contrast = dark ? 1.12 : 1.05;
     layer.saturation = dark ? 0.55 : 1.0;
     layer.gamma = dark ? 1.15 : 1.0;
+    if (base === 'bluemarble') {
+      layer.brightness = 1.1;
+      layer.contrast = 1.2;
+      layer.saturation = 1.45;
+    }
     layers.add(layer, 0);
     this.baseLayer = layer;
     const ready = this.viewer.scene.globe.tileLoadProgressEvent.addEventListener((n: number) => {
@@ -301,7 +322,7 @@ export class GlobeController {
     ref.alpha = base === 'relief' ? 0.28 : 0.18;
     layers.add(ref);
     this.refLayer = ref;
-    this.grid.show = base !== 'truecolor';
+    this.grid.show = this.mode === 'monitor' && base !== 'truecolor' && base !== 'bluemarble';
     this.viewer.scene.requestRender();
   }
 
@@ -567,7 +588,7 @@ export class GlobeController {
   }
 
   /** 2 m temperature raster from GFS (°C), resampled bilinearly to 0.5° for display (null = off). */
-  async setTemperature(t: Float32Array | null) {
+  async setTemperature(t: Float32Array | null, alpha = 0.62) {
     const C = this.C;
     const layers = this.viewer.imageryLayers;
     if (this.tempLayer) layers.remove(this.tempLayer, true);
@@ -600,7 +621,7 @@ export class GlobeController {
     });
     if (this.disposed) return;
     const layer = new C.ImageryLayer(provider, {});
-    layer.alpha = 0.62;
+    layer.alpha = alpha;
     layers.add(layer, 1);
     this.tempLayer = layer;
     this.viewer.scene.requestRender();
@@ -649,12 +670,65 @@ export class GlobeController {
     this.viewer.scene.requestRender();
   }
 
+  // ---------------- Landing ----------------
+
+  /** Slow eastward auto-rotation; pauses for 5 s after any pointer/touch interaction. */
+  setAutoRotate(on: boolean) {
+    cancelAnimationFrame(this.spinRaf);
+    if (!on || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let last = performance.now();
+    const tick = (t: number) => {
+      if (this.disposed) return;
+      const dt = Math.min(0.1, (t - last) / 1000);
+      last = t;
+      if (t > this.spinIdleUntil && !document.hidden) {
+        this.viewer.camera.rotate(this.C.Cartesian3.UNIT_Z, -0.06 * dt);
+        this.viewer.scene.requestRender();
+      }
+      this.spinRaf = requestAnimationFrame(tick);
+    };
+    this.spinRaf = requestAnimationFrame(tick);
+  }
+
+  /** Canvas position of a surface point, or null when it is on the far side of the globe. */
+  project(lon: number, lat: number, height = 0): { x: number; y: number } | null {
+    if (this.disposed) return null;
+    const C = this.C;
+    const p = C.Cartesian3.fromDegrees(lon, lat, height);
+    const cam = this.viewer.camera.positionWC;
+    const toCam = C.Cartesian3.subtract(cam, p, new C.Cartesian3());
+    if (C.Cartesian3.dot(C.Cartesian3.normalize(p, new C.Cartesian3()), toCam) <= 0) return null;
+    const s = this.viewer.scene.cartesianToCanvasCoordinates(p);
+    return s ? { x: s.x, y: s.y } : null;
+  }
+
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    this.wind?.dispose();
-    for (const r of this.removeListeners) r();
-    this.handler.destroy();
-    this.viewer.destroy();
+    cancelAnimationFrame(this.spinRaf);
+    const safe = (f: () => void) => {
+      try {
+        f();
+      } catch (e) {
+        console.warn('[TERRA] globe teardown step failed', e);
+      }
+    };
+    // Stop ticking first so no frame runs against half-destroyed objects (e.g. during an in-flight camera flight).
+    safe(() => {
+      this.viewer.camera.cancelFlight();
+      this.viewer.useDefaultRenderLoop = false;
+    });
+    safe(() => this.wind?.dispose());
+    for (const r of this.removeListeners) safe(r);
+    safe(() => this.handler.destroy());
+    // Remove our own primitive collections explicitly, then the viewer.
+    const prims = this.viewer.scene.primitives;
+    for (const c of [this.probeMark, this.overlay, this.sats, this.orbit, this.trackPts, this.tracks, this.fires, this.eonet, this.quakes, this.lines, this.grid]) {
+      safe(() => {
+        if (c && prims.contains(c)) prims.remove(c);
+      });
+    }
+    safe(() => this.viewer.destroy());
   }
+
 }
