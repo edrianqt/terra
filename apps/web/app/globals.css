@@ -272,3 +272,25 @@ input[type="range"] { width: 100%; accent-color: var(--signal); }
 /* ---------- Phase 4 ---------- */
 .search { width: 100%; margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); font: inherit; font-size: 12px; }
 .search:focus-visible { outline: 2px solid var(--signal); }
+
+/* ---------- Phase 5: observation lab ---------- */
+.obs-side select, .obs-side input[type="date"] { margin: 2px 0 6px; }
+.date-row { display: flex; gap: 6px; align-items: center; }
+.date-row .search { margin: 0; flex: 1; color-scheme: dark; }
+.date-row .icon-btn:disabled { opacity: 0.35; cursor: default; }
+.obs-divider { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--signal); box-shadow: 0 0 0 1px rgba(8, 14, 24, 0.6); pointer-events: none; z-index: 3; }
+.obs-knob { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); border: 2px solid var(--signal); color: var(--signal); font-size: 14px; pointer-events: auto; cursor: ew-resize; touch-action: none; }
+.obs-range { position: absolute; left: 12px; right: 12px; bottom: 34px; z-index: 3; opacity: 0.0; height: 20px; }
+.obs-range:focus-visible { opacity: 1; }
+.obs-label { position: absolute; top: 12px; margin: 0; z-index: 3; font-size: 11px; letter-spacing: 0.06em; padding: 5px 10px; border-radius: 8px; background: rgba(8, 14, 24, 0.85); border: 1px solid var(--line); color: var(--text); max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.obs-label.left { left: 12px; }
+.obs-label.right { right: 12px; }
+.obs-label.warn { color: var(--warning); border-color: rgba(255, 181, 71, 0.4); }
+.obs .disclaimer { max-width: 40ch; }
+.obs .tl-track input[type="range"] { top: 0; }
+@media (max-width: 900px) {
+  .obs .inspector { display: none; }
+  .obs .timeline-bar { bottom: 8px; }
+  .obs .layers-fab { bottom: 76px; }
+  .obs-label { top: 8px; font-size: 10px; }
+}

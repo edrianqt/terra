@@ -497,6 +497,57 @@ export class GlobeController {
     this.renderSelection();
   }
 
+  // ---------------- Phase 5: imagery comparison ----------------
+  private compare: { left: CesiumNS.ImageryLayer | null; right: CesiumNS.ImageryLayer | null; keys: [string, string] } = { left: null, right: null, keys: ['', ''] };
+
+  /**
+   * Before/after comparison: one GIBS layer per side, clipped by Cesium's split position, so both sides
+   * share one camera. A side with `null` (unavailable date) shows only the base globe. Replacing a layer
+   * removes the old one, which also drops its queued tile requests (superseded dates are not fetched).
+   */
+  setCompare(left: { url: string; maxLevel: number; credit: string } | null, right: { url: string; maxLevel: number; credit: string } | null) {
+    const C = this.C;
+    const layers = this.viewer.imageryLayers;
+    const make = (side: 'left' | 'right', spec: typeof left) => {
+      const key = spec?.url ?? '';
+      const idx = side === 'left' ? 0 : 1;
+      if (this.compare.keys[idx] === key) return;
+      const old = this.compare[side];
+      if (old) layers.remove(old, true);
+      this.compare[side] = null;
+      this.compare.keys[idx] = key;
+      if (!spec) return;
+      const layer = new C.ImageryLayer(new C.UrlTemplateImageryProvider({ url: spec.url, maximumLevel: spec.maxLevel, credit: new C.Credit(spec.credit, false) }), {});
+      layer.splitDirection = side === 'left' ? C.SplitDirection.LEFT : C.SplitDirection.RIGHT;
+      layers.add(layer, 1);
+      this.compare[side] = layer;
+    };
+    make('left', left);
+    make('right', right);
+    if (this.refLayer) layers.raiseToTop(this.refLayer);
+    this.grid.show = false;
+    this.viewer.scene.requestRender();
+  }
+
+  /** Divider position, 0 (left edge) … 1 (right edge). */
+  setSplit(pos: number) {
+    this.viewer.scene.splitPosition = Math.min(1, Math.max(0, pos));
+    this.viewer.scene.requestRender();
+  }
+
+  flyToView(v: { lon: number; lat: number; height: number }) {
+    const C = this.C;
+    this.viewer.camera.flyTo({ destination: C.Cartesian3.fromDegrees(v.lon, v.lat, v.height), duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1.8 });
+  }
+
+  /** Rough lon/lat bbox of the current view (for "open in NASA Worldview"). */
+  viewBBox(): [number, number, number, number] | null {
+    const C = this.C;
+    const r = this.viewer.camera.computeViewRectangle(this.viewer.scene.globe.ellipsoid);
+    if (!r) return null;
+    return [C.Math.toDegrees(r.west), C.Math.toDegrees(r.south), C.Math.toDegrees(r.east), C.Math.toDegrees(r.north)];
+  }
+
   // ---------------- Phase 3: atmosphere ----------------
 
   /** Wind particles from GFS u/v (null = off). */

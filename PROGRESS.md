@@ -7,7 +7,7 @@
 | 2 Real events (USGS + EONET) | ✅ Gate passed. **MVP scope complete** | 2026-12-11 |
 | 3 Fires & atmosphere | ✅ Gate passed: GFS wind particles + 2 m temperature, IMERG precipitation, Open-Meteo point card. FIRMS wired but blocked on key (K-012) | 2026-12-11 |
 | 4 Cyclones & satellites | ✅ Gate passed: ~260 satellites (SGP4, verified vs Vallado), `/satellites` tracker, IBTrACS active tracks + NHC status. NHC cones pending real product (K-016) | 2026-12-12 |
-| 5 Earth observation | ⏳ Ready | — |
+| 5 Earth observation | ✅ Gate passed: `/observe` before/after swipe, 7 NASA GIBS layers with live date availability, 4 verified comparisons, UTC date timeline | 2026-12-12 |
 | 6 Climate & Philippines | ⏳ Climate blocked on Copernicus account. PH preset can start | — |
 | 7 Persistence (.NET/PostGIS) | ⏳ Needs hosting decision | — |
 | 8 QA | ⏳ | — |
@@ -49,3 +49,7 @@
 **Works now:** `/satellites` orbital tracker (space stations, weather and Earth-resource satellites, updated every second, with orbit, epoch and age), satellite search list. Cyclones layer adds IBTrACS active best tracks (dateline-safe), latest-fix card with wind source, and NHC status.
 **Not done:** NHC forecast cones (off-season, K-016).
 **Next:** Phase 5 (before/after imagery comparison).
+
+## Gate 5 report · 2026-12-12
+**Works now:** `/observe` Observation lab. It offers 7 NASA GIBS layers (true colour, false colour, NDVI, precipitation, night lights), a before/after date for each side, and a draggable or keyboard divider over one shared camera. Live date availability includes gaps, with honest "no imagery" states. Four comparisons were verified against the actual tiles (Kangaroo Island fire scar, Indus floods, Typhoon Odette, night lights). It also has a UTC date timeline with play, a Worldview deep link and a shareable URL.
+**Next:** Phase 6 (climate anomalies: needs a Copernicus account; Philippines preset: no dependency).

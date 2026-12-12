@@ -167,11 +167,14 @@ test('mobile: layer drawer and bottom sheet', async ({ page }, info) => {
 });
 
 test('secondary routes render (no 404) and say what is not built yet', async ({ page }) => {
-  for (const [path, phase] of [['/observe', 5], ['/analytics', 6], ['/philippines', 6]] as const) {
+  for (const [path, phase] of [['/analytics', 6], ['/philippines', 6]] as const) {
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
     await expect(page.getByText(`ships in Phase ${phase}`)).toBeVisible();
   }
+  const obs = await page.goto('/observe');
+  expect(obs?.status()).toBe(200);
+  await expect(page.getByRole('heading', { name: 'Observation lab' })).toBeVisible();
   const sats = await page.goto('/satellites');
   expect(sats?.status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Satellite orbital tracker' })).toBeVisible();

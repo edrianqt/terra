@@ -112,3 +112,21 @@ Screenshots: `docs/screenshots/phase-3/` (wind, temperature + precipitation at 1
 **Build defect found and fixed:** Turbopack hung on `satellite.js`'s WASM glue (D-022).
 
 Screenshots: `docs/screenshots/phase-4/` (ISS with orbit, cyclone track, at 1440/768/390).
+
+---
+
+## Gate 5 — Earth observation · 2026-12-12 · PASSED
+
+| Check | Result |
+|---|---|
+| typecheck / eslint | ✅ / ✅ 0 problems |
+| `npm test` | ✅ **86 / 86** (7 files) |
+| OpenNext Worker build + workerd | ✅ |
+| E2E on Worker (1440 / 768 / 390) | ✅ **73 passed**, 0 failed (monitor + observe 42, weather + tracks + api 31). One Phase 2 route assertion updated because `/observe` now exists |
+
+**Date changes load correct imagery (gate):** a preset requests GIBS tiles for exactly `Bands721@2019-12-14` and `@2020-01-12`. Stepping the AFTER date loads the new date. A fast scrub across 3 days requests only the final day (0 intermediate tiles), and a superseded date's requests stop.
+**Missing dates show unavailable (gate):** NOAA-20 2018-02-22 (gap between periods) and Black Marble 2014 (annual layer) are labelled "no imagery" with the nearest available date, and **no tiles are requested** for them. The "use nearest" button restores imagery. A GIBS availability outage states "Date availability unknown", with no guessed dates.
+**Attribution (gate):** the notes panel credits NASA GIBS / EOSDIS. Each Cesium imagery credit names layer + date. Side labels show layer and UTC date. A Worldview deep link opens the same layer/date/extent.
+**Other:** the divider is keyboard-operable (ArrowLeft → `split=0.480`, divider at 48%). The view is shareable via URL. Domain parsing is tested on 7 dated DescribeDomains fixtures (gaps, annual, future, malformed).
+
+Screenshots: `docs/screenshots/phase-5/` (Kangaroo Island comparison at 1440/768/390).
