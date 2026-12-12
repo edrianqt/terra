@@ -5,12 +5,15 @@ import { CATEGORY_STYLE } from '@/lib/layers';
 import { fmtAgo, fmtNum } from '@/lib/format';
 import { useTerra } from '@/stores/terra';
 import { depthCss } from './depth';
+import { REGIONS, fmtRegionTime } from '@/lib/regions';
 
 const PAGE = 100;
 
 export function EventList({ events }: { events: CanonicalEvent[] }) {
   const select = useTerra((s) => s.select);
   const selectedId = useTerra((s) => s.selectedId);
+  const regionId = useTerra((s) => s.region);
+  const region = regionId ? REGIONS[regionId] : null;
   const [sort, setSort] = useState<'time' | 'mag'>('time');
   const [shown, setShown] = useState(PAGE);
   const sorted = useMemo(() => {
@@ -52,6 +55,7 @@ export function EventList({ events }: { events: CanonicalEvent[] }) {
                     <span className="ev-title">{isQ ? String(e.rawMetadata.place ?? e.title) : e.title}</span>
                     <span className="ev-sub num">
                       {fmtAgo(e.observedAt)}
+                      {region ? ` · ${fmtRegionTime(e.observedAt, region, false)}` : ''}
                       {isQ && e.depthKm != null ? ` · ${fmtNum(e.depthKm, 0)} km deep` : ''}
                       {!isQ && e.magnitude != null ? ` · ${e.magnitude.toLocaleString()} ${e.unit ?? ''}` : ''}
                     </span>

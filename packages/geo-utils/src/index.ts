@@ -85,3 +85,18 @@ export function graticule(step = 30, sample = 2): { meridians: LonLat[][]; paral
   }
   return { meridians, parallels };
 }
+
+/** Point-in-polygon (even-odd ray casting) for a closed lon/lat ring that does not cross the antimeridian.
+ *  Points on an edge or vertex count as inside, so a boundary-sitting event is never silently dropped. */
+export function inPolygon([lon, lat]: LonLat, ring: LonLat[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    // On-segment test (collinear and within the segment's bounding box).
+    const cross = (lon - xi) * (yj - yi) - (lat - yi) * (xj - xi);
+    if (Math.abs(cross) < 1e-9 && lon >= Math.min(xi, xj) - 1e-9 && lon <= Math.max(xi, xj) + 1e-9 && lat >= Math.min(yi, yj) - 1e-9 && lat <= Math.max(yi, yj) + 1e-9) return true;
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}

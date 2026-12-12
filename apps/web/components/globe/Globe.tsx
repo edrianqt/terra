@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTerra } from '@/stores/terra';
 import type { GlobeController } from './controller';
 import { fmtNum } from '@/lib/format';
+import { REGIONS } from '@/lib/regions';
 
 declare global {
   interface Window {
@@ -116,6 +117,10 @@ export function Globe({ events, onImagery, weather }: { events: CanonicalEvent[]
   useEffect(() => {
     if (status === 'ready') ctl.current?.setStorms(weather.storms);
   }, [weather.storms, status]);
+  const region = useTerra((s) => s.region);
+  useEffect(() => {
+    if (status === 'ready') ctl.current?.setRegion(region ? REGIONS[region].ring : null);
+  }, [region, status]);
   const probe = useTerra((s) => s.probe);
   useEffect(() => {
     if (status === 'ready') ctl.current?.setProbe(probe);

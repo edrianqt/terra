@@ -5,7 +5,14 @@ export const metadata = { title: 'About · Methodology', description: 'How TERRA
 const SOURCES = [
   { name: 'USGS Earthquake Hazards Program', use: 'Earthquakes (GeoJSON summary feeds)', licence: 'U.S. Public Domain. Credit: U.S. Geological Survey', fresh: 'Polled every 60 s; USGS revises events (automatic → reviewed)', url: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php' },
   { name: 'NASA EONET v3', use: 'Wildfires, severe storms, volcanoes, sea & lake ice', licence: 'NASA open data; acknowledge NASA and each upstream source', fresh: 'Polled every 15 min', url: 'https://eonet.gsfc.nasa.gov/docs/v3' },
-  { name: 'NASA GIBS', use: 'Base imagery (Blue Marble relief, NOAA-20 VIIRS true colour, Black Marble), coastlines', licence: 'NASA open data. Imagery: NASA GIBS / EOSDIS', fresh: 'True colour is a daily UTC mosaic; previous UTC day shown', url: 'https://www.earthdata.nasa.gov/data/tools/gibs' },
+  { name: 'NASA GIBS', use: 'Base and comparison imagery, IMERG precipitation, coastlines', licence: 'NASA open data. Imagery: NASA GIBS / EOSDIS', fresh: 'Daily UTC mosaics; only dates GIBS lists are requested', url: 'https://www.earthdata.nasa.gov/data/tools/gibs' },
+  { name: 'NOAA GFS (NOMADS)', use: '10 m wind and 2 m temperature fields', licence: 'U.S. Government public domain', fresh: 'Latest 1.0° run, cached 1 h; run and valid time shown', url: 'https://nomads.ncep.noaa.gov/' },
+  { name: 'Open-Meteo', use: 'Point weather and air quality on click', licence: 'CC BY 4.0; non-commercial free tier', fresh: 'On request, cached 15 min', url: 'https://open-meteo.com/' },
+  { name: 'NOAA NCEI IBTrACS', use: 'Active tropical cyclone best tracks', licence: 'NOAA public data; cite Knapp et al. (2010)', fresh: 'Provisional; can lag by days', url: 'https://www.ncei.noaa.gov/products/international-best-track-archive' },
+  { name: 'NOAA NHC', use: 'Atlantic / Pacific storm status', licence: 'U.S. Government public domain', fresh: 'Polled every 30 min', url: 'https://www.nhc.noaa.gov/' },
+  { name: 'CelesTrak', use: 'Satellite orbital elements (GP / OMM)', licence: 'Free use under the CelesTrak usage policy', fresh: 'At most one download per group per 2 h', url: 'https://celestrak.org/' },
+  { name: 'ERA5 (Copernicus C3S / ECMWF) via Open-Meteo', use: 'Philippine-region temperature and rainfall anomalies vs 1991–2020', licence: 'CC BY 4.0. Contains modified Copernicus Climate Change Service information', fresh: 'Precomputed through Nov 2026; ERA5 lags ~5 days', url: 'https://open-meteo.com/en/docs/historical-weather-api' },
+  { name: 'PAGASA', use: 'Philippine Area of Responsibility boundary; links only', licence: 'Linked, not copied', fresh: '—', url: 'https://www.pagasa.dost.gov.ph/' },
   { name: 'CesiumJS', use: '3D globe rendering', licence: 'Apache-2.0', fresh: '—', url: 'https://cesium.com/platform/cesiumjs/' },
 ];
 

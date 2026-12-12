@@ -1,0 +1,243 @@
+{
+ "ph-grid": {
+  "description": "Philippine region box 5\u201320\u00b0N, 117.5\u2013127.5\u00b0E, 2.5\u00b0 spacing (land and sea)",
+  "variables": [
+   "temperature_2m_mean",
+   "precipitation_sum"
+  ],
+  "points": [
+   {
+    "id": "gn05.0_117.5",
+    "lat": 5,
+    "lon": 117.5
+   },
+   {
+    "id": "gn05.0_120.0",
+    "lat": 5,
+    "lon": 120
+   },
+   {
+    "id": "gn05.0_122.5",
+    "lat": 5,
+    "lon": 122.5
+   },
+   {
+    "id": "gn05.0_125.0",
+    "lat": 5,
+    "lon": 125
+   },
+   {
+    "id": "gn05.0_127.5",
+    "lat": 5,
+    "lon": 127.5
+   },
+   {
+    "id": "gn07.5_117.5",
+    "lat": 7.5,
+    "lon": 117.5
+   },
+   {
+    "id": "gn07.5_120.0",
+    "lat": 7.5,
+    "lon": 120
+   },
+   {
+    "id": "gn07.5_122.5",
+    "lat": 7.5,
+    "lon": 122.5
+   },
+   {
+    "id": "gn07.5_125.0",
+    "lat": 7.5,
+    "lon": 125
+   },
+   {
+    "id": "gn07.5_127.5",
+    "lat": 7.5,
+    "lon": 127.5
+   },
+   {
+    "id": "gn10.0_117.5",
+    "lat": 10,
+    "lon": 117.5
+   },
+   {
+    "id": "gn10.0_120.0",
+    "lat": 10,
+    "lon": 120
+   },
+   {
+    "id": "gn10.0_122.5",
+    "lat": 10,
+    "lon": 122.5
+   },
+   {
+    "id": "gn10.0_125.0",
+    "lat": 10,
+    "lon": 125
+   },
+   {
+    "id": "gn10.0_127.5",
+    "lat": 10,
+    "lon": 127.5
+   },
+   {
+    "id": "gn12.5_117.5",
+    "lat": 12.5,
+    "lon": 117.5
+   },
+   {
+    "id": "gn12.5_120.0",
+    "lat": 12.5,
+    "lon": 120
+   },
+   {
+    "id": "gn12.5_122.5",
+    "lat": 12.5,
+    "lon": 122.5
+   },
+   {
+    "id": "gn12.5_125.0",
+    "lat": 12.5,
+    "lon": 125
+   },
+   {
+    "id": "gn12.5_127.5",
+    "lat": 12.5,
+    "lon": 127.5
+   },
+   {
+    "id": "gn15.0_117.5",
+    "lat": 15,
+    "lon": 117.5
+   },
+   {
+    "id": "gn15.0_120.0",
+    "lat": 15,
+    "lon": 120
+   },
+   {
+    "id": "gn15.0_122.5",
+    "lat": 15,
+    "lon": 122.5
+   },
+   {
+    "id": "gn15.0_125.0",
+    "lat": 15,
+    "lon": 125
+   },
+   {
+    "id": "gn15.0_127.5",
+    "lat": 15,
+    "lon": 127.5
+   },
+   {
+    "id": "gn17.5_117.5",
+    "lat": 17.5,
+    "lon": 117.5
+   },
+   {
+    "id": "gn17.5_120.0",
+    "lat": 17.5,
+    "lon": 120
+   },
+   {
+    "id": "gn17.5_122.5",
+    "lat": 17.5,
+    "lon": 122.5
+   },
+   {
+    "id": "gn17.5_125.0",
+    "lat": 17.5,
+    "lon": 125
+   },
+   {
+    "id": "gn17.5_127.5",
+    "lat": 17.5,
+    "lon": 127.5
+   },
+   {
+    "id": "gn20.0_117.5",
+    "lat": 20,
+    "lon": 117.5
+   },
+   {
+    "id": "gn20.0_120.0",
+    "lat": 20,
+    "lon": 120
+   },
+   {
+    "id": "gn20.0_122.5",
+    "lat": 20,
+    "lon": 122.5
+   },
+   {
+    "id": "gn20.0_125.0",
+    "lat": 20,
+    "lon": 125
+   },
+   {
+    "id": "gn20.0_127.5",
+    "lat": 20,
+    "lon": 127.5
+   }
+  ]
+ },
+ "ph-cities": {
+  "description": "ERA5 grid cells nearest eight Philippine cities (reanalysis, not station observations)",
+  "variables": [
+   "temperature_2m_mean",
+   "precipitation_sum"
+  ],
+  "points": [
+   {
+    "id": "manila",
+    "name": "Manila",
+    "lat": 14.6,
+    "lon": 120.98
+   },
+   {
+    "id": "baguio",
+    "name": "Baguio",
+    "lat": 16.41,
+    "lon": 120.6
+   },
+   {
+    "id": "tuguegarao",
+    "name": "Tuguegarao",
+    "lat": 17.61,
+    "lon": 121.73
+   },
+   {
+    "id": "legazpi",
+    "name": "Legazpi",
+    "lat": 13.14,
+    "lon": 123.74
+   },
+   {
+    "id": "iloilo",
+    "name": "Iloilo",
+    "lat": 10.72,
+    "lon": 122.56
+   },
+   {
+    "id": "cebu",
+    "name": "Cebu",
+    "lat": 10.32,
+    "lon": 123.89
+   },
+   {
+    "id": "puerto-princesa",
+    "name": "Puerto Princesa",
+    "lat": 9.74,
+    "lon": 118.74
+   },
+   {
+    "id": "davao",
+    "name": "Davao",
+    "lat": 7.19,
+    "lon": 125.46
+   }
+  ]
+ }
+}

@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { LAYERS, BASES, WINDOWS, type BaseImagery, type LayerId, type TimeWindow } from './layers';
 import { useTerra } from '@/stores/terra';
+import { REGIONS, isRegionId } from './regions';
 
 const ids = new Set(LAYERS.map((l) => l.id));
 
@@ -29,6 +30,11 @@ export function useUrlState(defaultLayers?: LayerId[]) {
     if (sel && sel.length < 80) patch.selectedId = sel;
     const cam = p.get('cam')?.split(',').map(Number);
     if (cam?.length === 3 && cam.every(Number.isFinite) && Math.abs(cam[1]) <= 90) patch.camera = { lon: cam[0], lat: cam[1], height: Math.max(1000, cam[2]) };
+    const region = p.get('region');
+    if (isRegionId(region)) {
+      patch.region = region;
+      if (!patch.camera) patch.camera = REGIONS[region].camera;
+    }
     const wx = p.get('wx');
     if (wx !== null) {
       const set = new Set(wx.split(','));
@@ -42,6 +48,7 @@ export function useUrlState(defaultLayers?: LayerId[]) {
       clearTimeout(t);
       t = setTimeout(() => {
         const q = new URLSearchParams();
+        if (s.region) q.set('region', s.region);
         q.set('layers', s.active.join(','));
         if (s.base !== 'relief') q.set('base', s.base);
         q.set('w', s.window);

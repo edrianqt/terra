@@ -1,6 +1,7 @@
 'use client';
 import { create } from 'zustand';
 import type { BaseImagery, LayerId, TimeWindow } from '@/lib/layers';
+import type { RegionId } from '@/lib/regions';
 
 export type Camera = { lon: number; lat: number; height: number };
 
@@ -21,6 +22,9 @@ type State = {
   drawerOpen: boolean;
   wx: { wind: boolean; temp: boolean; precip: boolean };
   probe: { lon: number; lat: number } | null;
+  /** Regional preset (filters events, outlines the area, shows local time). */
+  region: RegionId | null;
+  setRegion: (r: RegionId | null) => void;
   setWx: (k: keyof State['wx'], on: boolean) => void;
   setProbe: (p: State['probe']) => void;
   toggleLayer: (id: LayerId) => void;
@@ -35,7 +39,7 @@ type State = {
   setCamera: (c: Camera) => void;
   setSheet: (s: State['sheet']) => void;
   setDrawer: (o: boolean) => void;
-  hydrate: (p: Partial<Pick<State, 'active' | 'base' | 'window' | 'minMag' | 'selectedId' | 'camera' | 'focusLayer' | 'wx'>>) => void;
+  hydrate: (p: Partial<Pick<State, 'active' | 'base' | 'window' | 'minMag' | 'selectedId' | 'camera' | 'focusLayer' | 'wx' | 'region'>>) => void;
 };
 
 export const useTerra = create<State>((set) => ({
@@ -54,6 +58,8 @@ export const useTerra = create<State>((set) => ({
   drawerOpen: false,
   wx: { wind: true, temp: false, precip: false },
   probe: null,
+  region: null,
+  setRegion: (region) => set({ region }),
   setWx: (k, on) => set((s) => ({ wx: { ...s.wx, [k]: on } })),
   setProbe: (probe) => set((s) => ({ probe, sheet: probe ? 'half' : s.sheet })),
   toggleLayer: (id) =>

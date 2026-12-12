@@ -25,7 +25,7 @@ export const LAYERS: LayerDef[] = [
   { id: 'seaLakeIce', label: 'Sea & lake ice', categories: ['seaLakeIce'], source: 'NASA EONET (U.S. National Ice Center)', attribution: 'NASA EONET', units: 'area as reported (NM²)', refresh: 'polled every 15 min', unavailable: null, phase: 2 },
   { id: 'satellites', label: 'Satellites', categories: [], source: 'CelesTrak GP elements · satellite.js SGP4', attribution: 'CelesTrak', units: 'km altitude', refresh: 'elements cached 2 h', unavailable: null, phase: 4 },
   { id: 'imagery', label: 'Imagery', categories: [], source: 'NASA GIBS', attribution: 'NASA GIBS / EOSDIS', units: 'reflectance (true colour)', refresh: 'daily', unavailable: null, phase: 1 },
-  { id: 'climate', label: 'Climate', categories: [], source: 'Copernicus C3S ERA5', attribution: 'Copernicus Climate Change Service', units: '°C anomaly', refresh: 'monthly', unavailable: 'Climate anomalies arrive in Phase 6 (Copernicus account required).', phase: 6 },
+  { id: 'climate', label: 'Climate', categories: [], source: 'ERA5 (Copernicus C3S) via Open-Meteo', attribution: 'Contains modified Copernicus Climate Change Service information', units: '°C anomaly', refresh: 'monthly', unavailable: 'Not a globe layer. ERA5 temperature and rainfall anomalies for the Philippine region are charted on Analytics and Philippines; TERRA has not computed a global gridded anomaly field.', phase: 6 },
 ];
 
 export const layerById = Object.fromEntries(LAYERS.map((l) => [l.id, l])) as Record<LayerId, LayerDef>;

@@ -31,3 +31,38 @@ The first run had 6 failures: Open-Meteo forecast + AQ, CelesTrak ×3 (connect t
 - A value that is null upstream stays null. Nothing is defaulted to 0.
 - Units are never converted silently. Any conversion is labelled in the UI.
 - Accumulated precipitation is never interpolated as an instantaneous rate (Phase 3).
+
+## Phase 6 · ERA5 climate anomalies (2026-12-12)
+
+**Data.** Daily ERA5 (`models=era5`, 0.25°, GMT days) for 1991-01-01 → 2026-11-30 from the Open-Meteo archive. Two point sets (`scripts/climate/point_sets.json`):
+- `ph-grid`: 35 points, 5–20°N × 117.5–127.5°E at 2.5°.
+- `ph-cities`: the cells nearest Manila, Baguio, Tuguegarao, Legazpi, Iloilo, Cebu, Puerto Princesa and Davao.
+
+43/43 points were fetched with no incomplete month (every regional month has 100 % weight). Committed per-point monthly series: `data/climate/points/` (700 KB). Raw daily files were not committed.
+
+**Method** (`scripts/climate/compute_anomalies.py`):
+- Monthly mean of daily means (°C), and monthly sum (mm).
+- Per-cell 1991–2020 climatology, requiring ≥ 25 of 30 years.
+- Anomaly = value − climatology.
+- Regional value = cos(lat)-weighted mean, requiring ≥ 90 % of the weight; otherwise null, never infilled.
+- Annual value = mean of 12 monthly anomalies, complete years only; 2026 is reported as year-to-date (11 months).
+- Trend = OLS of annual anomalies 1991–2025, with 1 s.e.
+
+**Checks.**
+| Check | Result |
+|---|---|
+| Independent recompute (TypeScript `lib/climateStats.ts` vs Python product), all 431 regional monthly T anomalies | max diff < 0.0006 °C (rounding) |
+| Annual means (35 years) and trend | match within 0.0006; trend +0.233 °C/decade (s.e. 0.026) |
+| Precipitation anomalies (every 7th month) | match within 0.006 mm |
+| Baseline anomalies average to 0 for each calendar month 1991–2020 | |mean| < 0.001 °C for all 12 months |
+| City latest-month anomalies vs own-cell climatology | match |
+| Missing-data rule: 5 of 35 cells (≈ 14 % weight) removed → month null; 1 cell removed → month kept | as specified |
+| Fresh one-month refetch vs stored monthly values (`scripts/validate/era5_spotcheck.py`): 5 samples | max ΔT 0.0003 °C, ΔP 0.000 mm |
+| Plausibility | Manila Apr 2024: 30.9 °C mean, 3 mm (record El Niño heat/drought). Davao Feb 1998: 33.7 mm (1997–98 El Niño). 12.5°N 125°E Nov 2013: 236.8 mm (Haiyan). Warmest years: 2024 (+0.77), 2023, 2020, 2016, 2025. |
+
+**Not done.** There is no comparison against PAGASA station records (none are machine-readable to TERRA), and no global series (K-023).
+
+## Phase 6 · Philippine region filter
+- PAR vertices checked against PAGASA's page (unit test pins them).
+- Point-in-polygon unit tests: inside, outside, on-edge, and the 15°N 115°E – 21°N 120°E diagonal from both sides; Taiwan above 25°N and Singapore are outside.
+- e2e: the regional monitor's event count equals an independent in-test ray-cast count of the API events (±2 for quakes arriving between fetches) at all three viewports.

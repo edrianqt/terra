@@ -116,6 +116,7 @@ export class GlobeController {
   private lines: CesiumNS.PolylineCollection;
   private overlay: CesiumNS.PointPrimitiveCollection;
   private grid: CesiumNS.PolylineCollection;
+  private regionLine!: CesiumNS.PolylineCollection;
   private baseLayer: CesiumNS.ImageryLayer | null = null;
   private tempLayer: CesiumNS.ImageryLayer | null = null;
   private precipLayer: CesiumNS.ImageryLayer | null = null;
@@ -201,6 +202,7 @@ export class GlobeController {
 
     this.grid = scene.primitives.add(new C.PolylineCollection());
     this.lines = scene.primitives.add(new C.PolylineCollection());
+    this.regionLine = scene.primitives.add(new C.PolylineCollection());
     this.quakes = scene.primitives.add(new C.PointPrimitiveCollection({ blendOption: C.BlendOption.TRANSLUCENT }));
     this.eonet = scene.primitives.add(new C.BillboardCollection({ scene }));
     this.fires = scene.primitives.add(new C.PointPrimitiveCollection());
@@ -396,6 +398,26 @@ export class GlobeController {
       }
     }
     this.renderSelection();
+    this.viewer.scene.requestRender();
+  }
+
+  /** Outline a regional preset (e.g. the Philippine Area of Responsibility); null clears it.
+   *  Edges are densified so long sides follow the ellipsoid instead of cutting through it. */
+  setRegion(ring: Array<[number, number] | number[]> | null) {
+    const C = this.C;
+    if (this.disposed) return;
+    this.regionLine.removeAll();
+    if (ring && ring.length > 2) {
+      const pts: number[] = [];
+      for (let i = 0; i < ring.length - 1; i++) {
+        const [a0, a1] = ring[i];
+        const [b0, b1] = ring[i + 1];
+        const n = Math.max(2, Math.ceil(Math.hypot(b0 - a0, b1 - a1)));
+        for (let k = 0; k < n; k++) pts.push(a0 + ((b0 - a0) * k) / n, a1 + ((b1 - a1) * k) / n, 9000);
+      }
+      pts.push(ring[ring.length - 1][0], ring[ring.length - 1][1], 9000);
+      this.regionLine.add({ positions: C.Cartesian3.fromDegreesArrayHeights(pts), width: 1.6, material: C.Material.fromType('PolylineDash', { color: C.Color.fromCssColorString('#F2C14E').withAlpha(0.85), dashLength: 14 }) });
+    }
     this.viewer.scene.requestRender();
   }
 
@@ -745,7 +767,7 @@ export class GlobeController {
     safe(() => this.handler.destroy());
     // Remove our own primitive collections explicitly, then the viewer.
     const prims = this.viewer.scene.primitives;
-    for (const c of [this.probeMark, this.overlay, this.sats, this.orbit, this.trackPts, this.tracks, this.fires, this.eonet, this.quakes, this.lines, this.grid]) {
+    for (const c of [this.probeMark, this.overlay, this.sats, this.orbit, this.trackPts, this.tracks, this.fires, this.eonet, this.quakes, this.lines, this.regionLine, this.grid]) {
       safe(() => {
         if (c && prims.contains(c)) prims.remove(c);
       });

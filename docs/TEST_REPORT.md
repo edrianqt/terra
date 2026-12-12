@@ -172,3 +172,45 @@ A separate QA agent, which had not seen the implementation, audited https://terr
 | m10 | Link contrast, date focus, 126 tabs to timeline | Underlines, focus outlines, skip links | `qa.spec` m10 |
 
 Gate after fixes (Worker build with static pages): **91/91 unit**, **98 e2e passed / 0 failed** (landing + monitor 47, observe + weather + tracks + api 42, QA regressions 9). Initial shell `/` 142.5 KB gzip.
+
+---
+
+## Gate 6 · Climate and Philippines · 2026-12-12
+
+**Scope built**
+- `/philippines`:
+  - PAR definition with its PAGASA source, a live PhST/UTC clock, and live tiles for the PAR (earthquakes, strongest, tropical cyclones with a recent fix inside the PAR, EONET volcano/storm/fire events) with 24H/7D/30D windows.
+  - Recent-earthquake table in PhST, with UTC on hover, and a CSV download.
+  - ERA5 climate summary and city table.
+  - Official links (PHIVOLCS, PAGASA, HazardHunterPH) and a not-affiliated note.
+- `/monitor?region=ph`: PAR polygon filter on every view, dashed PAR outline on the globe, PhST in the list and inspector, a "Show whole globe" reset, and a header that says it is the regional view.
+- `/analytics`:
+  - Global or PAR filter and window, both kept in the URL.
+  - Earthquakes per hour or day (UTC, or PhST for the PAR), with partial bins labelled.
+  - Magnitude classes and EONET counts.
+  - Count caveats (no causal or hazard claims), plus tables and CSV.
+  - ERA5 trend, warmest year, year-to-date and latest month.
+  - Annual and 36-month temperature anomaly and annual rainfall % of normal charts (diverging), each with a table view and monthly CSV.
+  - Source, licence and caveat notes.
+- About: the sources table now lists all 11 upstreams.
+
+**Commands and results**
+| Command | Result |
+|---|---|
+| `npm ci` | ✅ exit 0 |
+| `npm run typecheck` | ✅ exit 0 |
+| `npm run lint -w apps/web` | ✅ 0 problems |
+| `npm test` | ✅ 103/103 (9 files; `phase6.test.ts` 12 tests: PAR vertices and polygon edge cases, PhST formatting, CSV quoting and formula guard, independent ERA5 recompute, missing-data rules) |
+| `npm run build:worker` (Next build + OpenNext + static HTML) | ✅; `/analytics` and `/philippines` prerendered static (○) |
+| `python3 -I scripts/validate/era5_spotcheck.py` | ✅ max ΔT 0.0003 °C, ΔP 0 mm over 5 fresh refetches |
+| e2e on workerd (wrangler dev), 1440/768/390, full suite in 3 chunks | ✅ 113 passed, 0 failed (55 + 27 + 31; skips are viewport-specific tests) |
+| e2e after final fixes (phase6, qa, monitor, api) | ✅ 58 passed, 0 failed |
+
+**Found and fixed during the gate**
+- On phones the new pages were 652 px wide inside a 390 px viewport: grid `min-width:auto` plus the chart's 640 px starting width. Mobile Chromium zoomed out, and taps missed their targets. The fix is `min-width:0` on page/chart/table containers and a 320 px chart start width; scrollWidth is now 390. The existing QA M2/M4 overflow test also covers these pages now.
+- Count chart y-axis repeated labels ("2, 2, 1, 1"): now whole-number ticks only.
+- The regional e2e read the list before both feeds had loaded; it now waits for the count to settle.
+
+**Screenshots:** `docs/screenshots/phase-6/` (Philippines 1440/390, Analytics PAR 1440/390, regional monitor 1440).
+
+**Not verified:** real-device CSV download on phones (K-026). There is no global climate series (K-023).

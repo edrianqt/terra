@@ -76,7 +76,7 @@ test('layer toggles and magnitude filter change what is shown', async ({ page })
   await expect.poll(() => page.url()).toContain('volcanoes');
   // unavailable layers are honest, never toggled on
   await page.getByRole('button', { name: /^Climate/ }).click();
-  await expect(page.getByRole('region', { name: 'Selected layer' })).toContainText('Phase 6');
+  await expect(page.getByRole('region', { name: 'Selected layer' })).toContainText('Not a globe layer');
 });
 
 test('time window switch refetches with a new range; playback runs and returns to live', async ({ page }) => {
@@ -166,11 +166,11 @@ test('mobile: layer drawer and bottom sheet', async ({ page }, info) => {
   await expect(last).toBeInViewport();
 });
 
-test('secondary routes render (no 404) and say what is not built yet', async ({ page }) => {
-  for (const [path, phase] of [['/analytics', 6], ['/philippines', 6]] as const) {
+test('secondary routes render (no 404)', async ({ page }) => {
+  for (const [path, h] of [['/analytics', 'Event counts'], ['/philippines', 'Inside the PAR']] as const) {
     const res = await page.goto(path);
     expect(res?.status()).toBe(200);
-    await expect(page.getByText(`ships in Phase ${phase}`)).toBeVisible();
+    await expect(page.getByRole('heading', { name: h })).toBeVisible();
   }
   const obs = await page.goto('/observe');
   expect(obs?.status()).toBe(200);

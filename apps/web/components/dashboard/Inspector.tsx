@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { CanonicalEvent, ProviderStatus } from '@terra/contracts';
 import { layerById, layerForCategory } from '@/lib/layers';
 import { fmtAgo, fmtCoord, fmtLocal, fmtNum, fmtUtc } from '@/lib/format';
+import { REGIONS, fmtRegionTime } from '@/lib/regions';
 import { useTerra } from '@/stores/terra';
 import { PointCard } from './PointCard';
 import type { GfsField } from '@/lib/useWeather';
@@ -24,6 +25,8 @@ const anchor = (e: CanonicalEvent): [number, number] => {
 
 export function Inspector({ selected, providers, visibleByCategory, gfs }: { selected: CanonicalEvent | null; providers: ProviderStatus[]; visibleByCategory: Record<string, number>; gfs: GfsField | null }) {
   const focus = useTerra((s) => s.focusLayer);
+  const regionId = useTerra((s) => s.region);
+  const region = regionId ? REGIONS[regionId] : null;
   const select = useTerra((s) => s.select);
   const layer = layerById[selected ? (layerForCategory(selected.category) ?? focus) : focus];
   const isWx = !selected && layer.id === 'weather';
@@ -64,7 +67,7 @@ export function Inspector({ selected, providers, visibleByCategory, gfs }: { sel
           <>
             <p className="card-main num">{fmtUtc(selected.observedAt)}</p>
             <p className="fine">
-              {fmtAgo(selected.observedAt)} · <span>{fmtLocal(selected.observedAt)}</span>
+              {fmtAgo(selected.observedAt)} · <span>{region ? fmtRegionTime(selected.observedAt, region) : fmtLocal(selected.observedAt)}</span>
             </p>
             {selected.updatedAt && <p className="fine num">Updated {fmtUtc(selected.updatedAt)}</p>}
             {selected.provider === 'eonet' && <p className="fine">Time of the latest EONET observation, not a forecast.</p>}

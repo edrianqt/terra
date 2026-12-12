@@ -43,7 +43,7 @@ export function LayerRail({ counts, all, gfs, precip, fires, satCount = 0 }: { c
                   <span className="dot" aria-hidden />
                   <span className="layer-name">{l.label}</span>
                   {l.unavailable ? (
-                    <span className="layer-meta">Phase {l.phase}</span>
+                    <span className="layer-meta">{l.id === 'climate' ? 'Charts' : `Phase ${l.phase}`}</span>
                   ) : l.id === 'imagery' ? (
                     <span className="layer-meta">{BASES[base].label}</span>
                   ) : l.id === 'satellites' ? (

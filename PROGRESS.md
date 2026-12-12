@@ -8,7 +8,7 @@
 | 3 Fires & atmosphere | ✅ Gate passed: GFS wind particles + 2 m temperature, IMERG precipitation, Open-Meteo point card. FIRMS wired but blocked on key (K-012) | 2026-12-11 |
 | 4 Cyclones & satellites | ✅ Gate passed: ~260 satellites (SGP4, verified vs Vallado), `/satellites` tracker, IBTrACS active tracks + NHC status. NHC cones pending real product (K-016) | 2026-12-12 |
 | 5 Earth observation | ✅ Gate passed: `/observe` before/after swipe, 7 NASA GIBS layers with live date availability, 4 verified comparisons, UTC date timeline | 2026-12-12 |
-| 6 Climate & Philippines | ⏳ Climate blocked on Copernicus account. PH preset can start | — |
+| 6 Climate & Philippines | ✅ Gate passed: `/philippines` (PAR, PhST, live hazards, agency links), `/monitor?region=ph`, `/analytics` (counts + ERA5 anomalies via Open-Meteo, D-036). Global climate series not computed (K-023) | 2026-12-12 |
 | 7 Persistence (.NET/PostGIS) | ⏳ Needs hosting decision | — |
 | 8 QA | 🟡 QA round 1 done: 15 issues fixed, verified on production | 2026-12-12 |
 | 9 Release (terra.edrian.dev) | 🟡 MVP preview live (D-015): https://terra.edrian.dev · auto-deploys from `main` via Cloudflare Workers Builds. Phase 9 hardening still open | 2026-12-11 |
@@ -66,3 +66,23 @@ An independent QA agent audited the live site and reported 15 confirmed issues. 
 - **Resilience:** last-good copies of USGS, EONET, IBTrACS and CelesTrak data are shared across Worker instances, so rate limits (EONET 429) no longer blank the map.
 - Gate: 91 unit and 98 e2e tests pass on the Worker build. QA and landing specs pass against https://terra.edrian.dev. CI is green (`ed7570b`).
 - Open: wildfire first load still takes 1–2 s (K-021, Phase 8). The observe idle-redraw report was not reproduced (K-022).
+
+## Gate 6 report · 2026-12-12
+**Works now:**
+- `/philippines` shows the PAGASA Philippine Area of Responsibility with a live PhST clock and live PAR tiles: earthquakes, the strongest event, tropical cyclones inside the PAR, and volcano/storm/fire events. It also has an earthquake table with CSV, ERA5 climate anomalies with a city table, and PHIVOLCS/PAGASA/HazardHunterPH links with a not-affiliated note.
+- `/monitor?region=ph` filters every view to the PAR, outlines it on the globe and shows PhST times.
+- `/analytics` has Global/PAR counts with caveats, tables and CSV. It also charts the Philippine-region ERA5 trend (+0.23 °C/decade, 1991–2025), annual and monthly temperature anomalies, and annual rainfall % of normal.
+- Climate numbers were recomputed independently in TypeScript and spot-checked against fresh API fetches.
+
+**Decisions:**
+- D-036: ERA5 via Open-Meteo, the owner's choice.
+- D-037: PAR polygon preset.
+- D-038: in-house SVG charts.
+
+**Open:**
+- K-023: no global climate series.
+- K-024: refresh the climate data monthly.
+- K-025: USGS lists few small Philippine quakes.
+- K-026: CSV download not checked on a real phone.
+
+**Next:** Phase 7 (persistence: needs a hosting decision) or Phase 8 hardening.
