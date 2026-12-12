@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GlobeController } from '@/components/globe/controller';
 import { useEventsQuery } from '@/lib/useEvents';
+import { useEventCounts } from '@/lib/useEventCounts';
 import { useGfs, usePrecipDate } from '@/lib/useWeather';
 import { useCyclones, useSatellites } from '@/lib/useTracks';
 import { globalMean, maxWind, zonalMean } from '@/lib/fieldStats';
@@ -60,7 +61,7 @@ export function Landing() {
   const [chips, setChips] = useState<Record<Chip, boolean>>({ wind: true, temp: false, precip: false, quakes: true });
 
   const quakes = useEventsQuery('24h', 'quakes', true);
-  const eonet = useEventsQuery('7d', 'eonet', true);
+  const eonetCounts = useEventCounts(['wildfires', 'volcanoes', 'seaLakeIce', 'severeStorms'], 7 * 86_400_000);
   const gfs = useGfs(true);
   const precip = usePrecipDate(true);
   const cyc = useCyclones(true);
@@ -79,11 +80,7 @@ export function Landing() {
     }
     return { count: ev.length, max, hours, big: ev.filter((e) => (e.magnitude ?? 0) >= 4.5) };
   }, [quakes.data]);
-  const eo = useMemo(() => {
-    const c: Record<string, number> = {};
-    for (const e of eonet.data?.data ?? []) c[e.category] = (c[e.category] ?? 0) + 1;
-    return c;
-  }, [eonet.data]);
+  const eo = eonetCounts.data ?? {};
   const atmo = useMemo(() => (gfs.data ? { mean: globalMean(gfs.data.t), peak: maxWind(gfs.data.u, gfs.data.v), zonal: zonalMean(gfs.data.t) } : null), [gfs.data]);
   const storms = useMemo(() => cyc.data?.ibtracs.storms ?? [], [cyc.data]);
 
@@ -98,13 +95,13 @@ export function Landing() {
     const okSats = sats.data?.groups.filter((g) => g.ok).length ?? 0;
     return [
       { name: 'USGS earthquakes', ...prov('usgs', quakes) },
-      { name: 'NASA EONET events', ...prov('eonet', eonet) },
+      { name: 'NASA EONET events', state: eonetCounts.isLoading ? 'loading' : eonetCounts.isError ? 'down' : 'live', detail: eonetCounts.isError ? String(eonetCounts.error.message) : '' },
       { name: 'NOAA GFS model', state: gfs.isLoading ? 'loading' : gfs.isError ? 'down' : gfs.data?.stale ? 'stale' : 'live', detail: gfs.data ? `run ${gfs.data.header.refTime.slice(11, 13)}Z +${gfs.data.header.forecastHours} h` : gfs.isError ? String(gfs.error.message) : '' },
       { name: 'NASA IMERG rain', state: precip.isLoading ? 'loading' : precip.isError ? 'down' : 'live', detail: precip.data ? `day ${precip.data.date}` : '' },
       { name: 'NOAA IBTrACS tracks', state: cyc.isLoading ? 'loading' : !ib ? 'down' : ib.ok ? 'live' : ib.fetchedAt ? 'stale' : 'down', detail: ib?.fetchedAt ? `fetched ${fmtAgo(ib.fetchedAt)}` : (ib?.error ?? '') },
       { name: 'CelesTrak orbits', state: sats.isLoading ? 'loading' : sats.isError || okSats === 0 ? 'down' : okSats < 3 ? 'stale' : 'live', detail: sats.isError ? String(sats.error.message).slice(0, 40) : sats.data ? `${sats.data.data.length} objects` : '' },
     ] as Feed[];
-  }, [quakes, eonet, gfs, precip, cyc, sats]);
+  }, [quakes, eonetCounts, gfs, precip, cyc, sats]);
   const live = feeds.filter((f) => f.state === 'live').length;
   const settled = feeds.every((f) => f.state !== 'loading');
 
