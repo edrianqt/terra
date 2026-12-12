@@ -40,7 +40,7 @@ test('clicking open ocean on the globe dives into the monitor at that location',
   await page.waitForTimeout(2500);
   const box = (await page.locator('.lp-globe').boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.4);
-  await page.waitForURL(/\/monitor\?.*cam=-?\d+(\.\d+)?,-?\d+(\.\d+)?,3500000/, { timeout: 20_000 });
+  await page.waitForURL(/\/monitor\?.*cam=-?\d+(\.\d+)?(,|%2C)-?\d+(\.\d+)?(,|%2C)3500000/, { timeout: 20_000 });
   await expect(page.getByRole('heading', { name: 'Global monitor' })).toBeVisible();
 });
 
