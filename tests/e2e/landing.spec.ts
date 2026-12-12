@@ -4,6 +4,7 @@ const SHOTS = '../../docs/screenshots/landing';
 const isMobile = (p: Page) => (p.viewportSize()?.width ?? 1440) < 900;
 
 test('landing shows live system status, consoles and hologram with no errors', async ({ page }, info) => {
+  test.setTimeout(180_000);
   const errs: string[] = [];
   page.on('pageerror', (e) => errs.push(e.message));
   await page.goto('/');
@@ -14,7 +15,8 @@ test('landing shows live system status, consoles and hologram with no errors', a
   await expect(status.getByText(/Weather model: NOAA GFS 1° · run/i)).toBeVisible({ timeout: 45_000 });
   for (const h of ['Seismic activity · 24 h', 'Data feeds', 'Atmosphere · NOAA GFS', 'Tropical cyclones']) await expect(page.getByRole('heading', { name: h })).toBeVisible();
   await expect(page.locator('.lp-globe canvas').first()).toBeVisible();
-  await expect.poll(() => page.locator('.lp-callout[data-vis="1"]').count(), { timeout: 30_000 }).toBeGreaterThan(0);
+  // Callouts sit on real coordinates and hide on the far side; the globe turns once every ~105 s.
+  await expect.poll(() => page.locator('.lp-callout[data-vis="1"]').count(), { timeout: 115_000 }).toBeGreaterThan(0);
   await page.waitForTimeout(isMobile(page) ? 6000 : 10000);
   await page.screenshot({ path: `${SHOTS}/${info.project.name}.png`, fullPage: isMobile(page) });
   expect(errs).toEqual([]);
@@ -44,8 +46,9 @@ test('clicking open ocean on the globe dives into the monitor at that location',
 
 test('a callout opens the monitor with that event or storm selected', async ({ page }) => {
   await page.goto('/');
+  test.setTimeout(180_000);
   const c = page.locator('.lp-callout[data-vis="1"]').first();
-  await expect(c).toBeVisible({ timeout: 45_000 });
+  await expect(c).toBeVisible({ timeout: 115_000 }); // anchors may be on the far side for part of a rotation
   await c.click({ force: true });
   await page.waitForURL(/\/monitor\?.*(sel=(usgs|trk):|cam=)/, { timeout: 20_000 });
 });
