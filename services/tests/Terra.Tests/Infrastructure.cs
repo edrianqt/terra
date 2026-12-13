@@ -13,8 +13,7 @@ namespace Terra.Tests;
 /// <summary>One PostGIS container for the whole run; each test gets its own database (migrated from scratch).</summary>
 public sealed class PostGisFixture : IAsyncLifetime
 {
-    public PostgreSqlContainer Container { get; } = new PostgreSqlBuilder()
-        .WithImage("postgis/postgis:16-3.5")
+    public PostgreSqlContainer Container { get; } = new PostgreSqlBuilder("postgis/postgis:16-3.5")
         .WithDatabase("postgres").WithUsername("terra").WithPassword("terra")
         .Build();
 
