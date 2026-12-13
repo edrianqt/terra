@@ -61,10 +61,18 @@ export function parseUsgs(json: unknown, fetchedAt: string) {
     if (!prev || (f.properties.updated ?? 0) >= (prev.properties.updated ?? 0)) latest.set(f.id, f);
   }
   const unique = [...latest.values()];
-  const events = unique.filter((f) => f.properties.type === 'earthquake').map((f) => normalizeUsgsFeature(f, fetchedAt));
+  const quakes = unique.filter((f) => f.properties.type === 'earthquake');
+  // Impossible coordinates (e.g. latitude/longitude swapped) are rejected and reported, never corrected (D-012).
+  const valid = (f: UsgsFeature) => {
+    const [lon, lat] = f.geometry.coordinates;
+    return Number.isFinite(lon) && Number.isFinite(lat) && lon >= -180 && lon <= 180 && lat >= -90 && lat <= 90;
+  };
+  const invalid = quakes.filter((f) => !valid(f)).map((f) => f.id);
+  const events = quakes.filter(valid).map((f) => normalizeUsgsFeature(f, fetchedAt));
   return {
     events,
-    excluded: unique.length - events.length,
+    invalid,
+    excluded: unique.length - quakes.length,
     duplicates: col.features.length - unique.length,
     sourceUpdatedAt: iso(col.metadata.generated),
   };

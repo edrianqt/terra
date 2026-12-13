@@ -24,7 +24,10 @@ export class UpstreamError extends Error {
 }
 
 export async function fetchUpstream(url: string, { timeoutMs = 15_000, retries = 2, accept = 'application/json' } = {}): Promise<Response> {
-  const host = new URL(url).host;
+  const u = new URL(url);
+  const host = u.host;
+  if (u.protocol !== 'https:') throw new UpstreamError(`only https upstreams are allowed: ${u.protocol}//${host}`, null);
+  if (u.username || u.password) throw new UpstreamError('credentials in upstream URLs are not allowed', null);
   if (!ALLOWED_HOSTS.has(host)) throw new UpstreamError(`host not allowlisted: ${host}`, null);
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {

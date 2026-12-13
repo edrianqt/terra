@@ -1,10 +1,10 @@
 # TERRA contributor instructions
 
-Read docs/BUILD_GUIDE.md (spec; it wins over this file) and docs/IMPLEMENTATION_PLAN.md before editing. Resume from PROGRESS.md and docs/TEST_REPORT.md; check docs/DECISIONS.md and docs/KNOWN_ISSUES.md before changing anything they cover. Phases 0–7 have passed their gates. The .NET backend lives in `services/` (see services/README.md).
+Read docs/BUILD_GUIDE.md (spec; it wins over this file) and docs/IMPLEMENTATION_PLAN.md before editing. Resume from PROGRESS.md and docs/TEST_REPORT.md; check docs/DECISIONS.md and docs/KNOWN_ISSUES.md before changing anything they cover. Phases 0–8 have passed their gates (real-device checks pending: docs/REAL_DEVICE_CHECKLIST.md). The .NET backend lives in `services/` (see services/README.md).
 
 ## Architecture and standards
 
-Next.js App Router (apps/web) with strict TypeScript, CesiumJS used directly (one Viewer, disposed on unmount, requestRenderMode), Zustand and TanStack Query. The shared Zod contract lives in packages/contracts and geo helpers in packages/geo-utils. Fetch providers server-side only, through the allowlisted fetcher with timeouts, bounded retries with jitter, a last-good cache and stale flags. Validate every external payload. Keep secrets out of git and out of `NEXT_PUBLIC_*`. Cache Components stays off (D-010). The Cloudflare Worker build must keep passing. Commit reviewed changes by phase.
+Next.js App Router (apps/web) with strict TypeScript, CesiumJS used directly (one Viewer, disposed on unmount, requestRenderMode), Zustand and TanStack Query. The shared Zod contract lives in packages/contracts and geo helpers in packages/geo-utils. Fetch providers server-side only, through the allowlisted fetcher with timeouts, bounded retries with jitter, a last-good cache and stale flags. Validate every external payload. Keep secrets out of git and out of `NEXT_PUBLIC_*` (`scripts/validate/secrets-scan.mjs`). Pages ship a strict per-page CSP (D-044): browser code may only contact this origin and NASA GIBS, and must not need `eval`. Cache Components stays off (D-010). The Cloudflare Worker build must keep passing. Commit reviewed changes by phase.
 
 ## Data integrity
 
@@ -12,7 +12,7 @@ Never fabricate data, licences, predictions, alerts or test results. A check tha
 
 ## Design and performance
 
-Follow the guide §02 tokens and docs/reference mockups. Colour is never the only encoding. Support keyboard use, visible focus, reduced motion, WebGL-loss and no-WebGL fallbacks, and an accessible event list. Lazy-load Cesium. Targets: initial non-map JS ≤ 250 KB gzip (currently 235.6 KB), p75 LCP 2.5 s, INP 200 ms, CLS 0.1, 30 FPS mobile and 50 FPS desktop on named devices.
+Follow the guide §02 tokens and docs/reference mockups. Colour is never the only encoding. Support keyboard use, visible focus, reduced motion, WebGL-loss and no-WebGL fallbacks, and an accessible event list. Lazy-load Cesium. Targets: initial non-map JS ≤ 250 KB gzip (currently 150–193 KB per page), p75 LCP 2.5 s, INP 200 ms, CLS 0.1, 30 FPS mobile and 50 FPS desktop on named devices.
 
 ## Acceptance
 

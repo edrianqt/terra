@@ -414,7 +414,7 @@ input[type="range"] { width: 100%; accent-color: var(--signal); }
 .lp-cta { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 5; display: flex; gap: 14px; align-items: center; white-space: nowrap; }
 .lp-cta p { margin: 0; font-size: 12px; color: #9fb4ca; letter-spacing: 0.04em; }
 .lp-cta .btn { background: rgba(5, 10, 20, 0.8); border-color: var(--signal); color: var(--signal); }
-.lp-foot { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font-size: 10px; color: #5f7590; z-index: 5; }
+.lp-foot { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font-size: 10px; color: #8094ad; z-index: 5; }
 
 /* dive transition */
 .lp.diving .lp-holo { width: 160vmax; top: 50%; }
@@ -547,3 +547,38 @@ a.btn.primary { color: var(--signal); }
 /* Grid children default to min-width:auto; without this a wide chart or table widens the whole page on phones. */
 .page-body, .bars, .climate, .table-wrap, .tile { min-width: 0; }
 .bars svg { max-width: 100%; }
+
+/* Phase 8: offline notice (all pages) */
+.offline-notice { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 60; margin: 0; max-width: min(92vw, 560px);
+  padding: 8px 14px; border: 1px solid var(--warn, #F2C14E); border-radius: 8px; background: var(--panel); color: var(--text); font-size: 12px; text-align: center; }
+
+/* Phase 8 (WCAG 2.5.7): pan pad and a visible divider slider */
+.pan-pad { display: grid; grid-template-columns: repeat(3, 32px); grid-template-rows: repeat(3, 32px); gap: 2px; }
+.pan-pad .icon-btn { width: 32px; height: 32px; min-width: 0; padding: 0; }
+.pan-pad .n { grid-area: 1 / 2; } .pan-pad .w { grid-area: 2 / 1; } .pan-pad .e { grid-area: 2 / 3; } .pan-pad .s { grid-area: 3 / 2; }
+.globe-ctrls { justify-items: end; }
+.obs-range { opacity: 0.9; accent-color: var(--signal); cursor: pointer; }
+@media (max-width: 900px) { .pan-pad { grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(3, 28px); } .pan-pad .icon-btn { width: 28px; height: 28px; } }
+
+/* Phase 8: credits sit inside Cesium's bottom container — move that container, not just the credits */
+@media (max-width: 900px) {
+  .app .cesium-viewer-bottom { top: 8px !important; bottom: auto !important; right: 8px !important; left: auto !important; }
+  .obs .obs-range { bottom: 76px; }
+}
+@media (max-width: 900px) {
+  /* observe: top corners hold the BEFORE/AFTER labels and the camera buttons; credits go above the slider */
+  .app.obs .cesium-viewer-bottom { top: auto !important; bottom: 104px !important; left: 8px !important; right: auto !important; }
+}
+
+/* Phase 8 (CLS): reserve the height of sections that fill in after load */
+.counts-block { min-height: 570px; }
+.climate-slot.full { min-height: 1514px; }
+.climate-slot.compact { min-height: 900px; }
+@media (max-width: 900px) { .counts-block { min-height: 590px; } .climate-slot.full { min-height: 1574px; } }
+@media (max-width: 600px) { .counts-block { min-height: 840px; } .climate-slot.full { min-height: 2197px; } .climate-slot.compact { min-height: 1300px; } }
+
+/* Phase 8 (CLS): fixed slots for content that changes with the data window */
+.tiles .tile { min-height: 118px; }
+.ph-quake-area { height: 440px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 0 4px; }
+.ph-quake-area > .fine { padding: 8px; }
+@media (max-width: 900px) { .filters > .fine { flex-basis: 100%; order: 9; } }

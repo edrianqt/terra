@@ -14,7 +14,8 @@
     "e2e": "npm run e2e -w apps/web",
     "smoke": "NODE_USE_ENV_PROXY=1 node scripts/acquire/smoke.mjs",
     "build:worker": "npm run build:worker -w apps/web",
-    "deploy:worker": "cd apps/web && npx wrangler deploy"
+    "deploy:worker": "cd apps/web && npx wrangler deploy",
+    "postinstall": "node scripts/patch-cesium.mjs"
   },
   "engines": {
     "node": ">=22.12"

@@ -5,6 +5,8 @@ import { browser } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Header } from '@/components/dashboard/Header';
 import type { GlobeController } from '@/components/globe/controller';
+import { CameraControls } from '@/components/globe/CameraControls';
+import { useNarrow } from '@/lib/useNarrow';
 import {
   IMAGERY,
   PRESETS,
@@ -120,6 +122,22 @@ export function ObserveApp() {
     return c.getContext('webgl2') || c.getContext('webgl') ? 'loading' : 'no-webgl';
   });
   const [drawer, setDrawer] = useState(false);
+  // Narrow layouts: the closed drawer is inert (not focusable); the open drawer is a modal dialog (same as /monitor).
+  const narrow = useNarrow();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (drawer) {
+      closeRef.current?.focus();
+      const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false);
+      addEventListener('keydown', onKey);
+      wasOpen.current = true;
+      return () => removeEventListener('keydown', onKey);
+    }
+    if (wasOpen.current) fabRef.current?.focus();
+    wasOpen.current = false;
+  }, [drawer]);
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const ctl = useRef<GlobeController | null>(null);
@@ -238,8 +256,15 @@ export function ObserveApp() {
   return (
     <div className="app obs" data-drawer={drawer ? 'open' : 'closed'}>
       <Header view="Observation lab" current="/observe" status={<span className="tag">NASA GIBS imagery</span>} />
-      <aside className="panel rail" id="rail" aria-label="Comparison controls">
-        <button className="drawer-close icon-btn" aria-label="Close controls" onClick={() => setDrawer(false)}>×</button>
+      <aside
+        className="panel rail"
+        id="rail"
+        aria-label="Comparison controls"
+        role={narrow && drawer ? 'dialog' : undefined}
+        aria-modal={narrow && drawer ? true : undefined}
+        inert={narrow && !drawer ? true : undefined}
+      >
+        <button ref={closeRef} className="drawer-close icon-btn" aria-label="Close controls" onClick={() => setDrawer(false)}>×</button>
         <div className="rail-inner">
           <SidePanel title="Before" side={left} setSide={setLeft} q={ql} />
           <SidePanel title="After" side={right} setSide={setRight} q={qr} />
@@ -268,13 +293,14 @@ export function ObserveApp() {
         {status === 'loading' && <div className="globe-msg">Loading globe…</div>}
         {status === 'no-webgl' && <div className="globe-msg" role="alert">WebGL is not available, so imagery cannot be drawn. Use the NASA Worldview link in the notes panel to view these layers.</div>}
         {status === 'error' && <div className="globe-msg" role="alert">The globe failed to initialise.</div>}
+        {status === 'ready' && <CameraControls ctl={ctl} />}
         <div className="obs-divider" style={{ left: `${split * 100}%` }} aria-hidden>
           <span className="obs-knob" onPointerDown={(e) => { dragging.current = true; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); }}>⇆</span>
         </div>
         <input className="obs-range" type="range" min={2} max={98} value={Math.round(split * 100)} onChange={(e) => setSplit(Number(e.target.value) / 100)} aria-label="Comparison divider position (percent from left)" />
         <p className={`obs-label left ${availL ? '' : 'warn'}`}>BEFORE · <span className="lname">{dl.short} · </span><span className="num">{left.date || '…'}</span>{left.date && ql.data && !availL ? ' · no imagery' : ''}</p>
         <p className={`obs-label right ${availR ? '' : 'warn'}`}>AFTER · <span className="lname">{dr.short} · </span><span className="num">{right.date || '…'}</span>{right.date && qr.data && !availR ? ' · no imagery' : ''}</p>
-        <button className="layers-fab btn" aria-controls="rail" aria-expanded={drawer} onClick={() => setDrawer(true)}>Compare</button>
+        <button ref={fabRef} className="layers-fab btn" aria-controls="rail" aria-expanded={drawer} onClick={() => setDrawer(true)}>Compare</button>
         <p className="disclaimer">Black wedges are gaps between satellite passes; white is cloud. Dates are UTC days.</p>
       </main>
       <aside className="panel inspector" aria-label="Layer notes">

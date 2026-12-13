@@ -255,3 +255,94 @@ Gate after fixes (Worker build with static pages): **91/91 unit**, **98 e2e pass
 **Found and fixed during the gate:** `bbox` accepted west = 181°, in both the .NET parser and the shared Zod contract. Both now validate all four edges.
 
 **Not done here:** deployment, and switching the live frontend to this API (K-027, Phase 9).
+
+---
+
+## Gate 8 · QA hardening · 2026-12-13
+
+Targets from guide §12, Phase 8. Every run below used the Cloudflare Worker build (`npm run build:worker` + `wrangler dev`). Headless Chromium with SwiftShader (software WebGL) at 1440 / 768 / 390.
+
+### Security
+| Check | Result |
+|---|---|
+| Per-page CSP with hashed inline scripts; no `unsafe-inline`/`unsafe-eval` for scripts (D-044) | ✅ 7 pages; longest `_headers` line 1,121 chars (limit 2,000) |
+| `security.spec`: headers + zero CSP violations while using each page, globe renders | ✅ 24/24 (8 tests × 3 viewports). **The first run caught the CSP breaking the globe** (knockout `eval`, Cesium WASM). Fixed by D-045 + `'wasm-unsafe-eval'` |
+| HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP | ✅ assets and Worker (API) responses |
+| `scripts/validate/secrets-scan.mjs` (client bundle + 262 tracked files) | ✅ none. Cesium's public default ion token is allowed by exact value |
+| `npm audit --omit=dev` | ✅ 0 vulnerabilities (dev-only: 4 moderate in terser, K-032) |
+| `dotnet list package --vulnerable --include-transitive` | ✅ none (3 projects) |
+| Fetcher: https only, no URL credentials, allowlisted hosts (new) | ✅ unit |
+
+### Reliability
+| Check | Result |
+|---|---|
+| Unit: timeout + bounded retry, 429/5xx retried, 4xx not, allowlist/https refusal without network | ✅ `phase8.test.ts` |
+| Existing: malformed payload, empty feed, 429 → last good (stale), cold isolate fallback, outage states | ✅ (earlier gates, still green) |
+| e2e `reliability.spec`: offline notice + data kept + recovery; WebGL context loss → message + reload, list still works; empty feed → honest empty state; camera follows selection; dateline camera | ✅ 15/15. **Found and fixed:** Cesium's own error panel covered the controls after context loss on tablet/phone |
+
+### Accessibility (WCAG 2.2 AA)
+| Check | Result |
+|---|---|
+| axe-core (wcag2a/aa, 21a/aa, 22aa) on 7 pages × 3 viewports after data loads | ✅ 21/21, 0 violations (24–30 rules pass per page, including target-size) |
+| Worst-case contrast for the 353 elements axe could not decide, composited over pure black and white (`contrast.mjs`) | ✅ all ≥ 4.5:1 / 3:1 after raising the landing footer from 4.18:1 |
+| 2.4.11 Focus not obscured: tab through 4 pages × 3 viewports | ✅ after fixes (the observe drawer was focusable while closed; Cesium credits sat under the panel) |
+| 2.5.7 Dragging: pan buttons move the globe; one click moves the observe divider | ✅ |
+| Prohibited ARIA (aria-label on div/span/p) | ✅ fixed in 5 places |
+
+### Geospatial
+`phase8.test.ts` covers:
+- [lon, lat] order: a swapped Manila latitude of 120.98 is **rejected**.
+- ±180/±90 bounds.
+- Poles: distance and bbox.
+- The dateline: wrap, bbox, track split, short-way distance.
+- Geometry types: only Point, LineString and Polygon.
+- Track anchoring.
+- UTC Z and whole seconds, with offsets rejected.
+- Units preserved: km depth, magType, EONET kts.
+
+All pass. **Found and fixed:** the TS USGS normaliser let impossible coordinates through. They are now rejected and reported with an `invalid-coordinates` warning, matching the .NET adapter.
+
+### Performance (lab; `scripts/validate/vitals.mjs`, mobile = 4× CPU throttling)
+```
+┌─────────┬───────────┬────────────────┬───────┬───────┬───────┬───────┬───────┬───────────┐
+│ (index) │ device    │ path           │ jsKB  │ lcpMs │ cls   │ tbtMs │ inpMs │ handlerMs │
+├─────────┼───────────┼────────────────┼───────┼───────┼───────┼───────┼───────┼───────────┤
+│ 0       │ 'desktop' │ '/'            │ 162.8 │ 716   │ 0.013 │ 1565  │ 0     │ 0         │
+│ 1       │ 'desktop' │ '/monitor'     │ 190.5 │ 308   │ 0.007 │ 1199  │ 14320 │ 26        │
+│ 2       │ 'desktop' │ '/observe'     │ 160   │ 388   │ 0.004 │ 1071  │ 0     │ 0         │
+│ 3       │ 'desktop' │ '/satellites'  │ 190.5 │ 260   │ 0.039 │ 1258  │ 0     │ 0         │
+│ 4       │ 'desktop' │ '/analytics'   │ 164   │ 124   │ 0.009 │ 75    │ 24    │ 6         │
+│ 5       │ 'desktop' │ '/philippines' │ 162.1 │ 148   │ 0.01  │ 0     │ 16    │ 4         │
+│ 6       │ 'desktop' │ '/about'       │ 150.4 │ 172   │ 0.009 │ 0     │ null  │ null      │
+│ 7       │ 'mobile'  │ '/'            │ 162.8 │ 404   │ 0.049 │ 1989  │ 0     │ 0         │
+│ 8       │ 'mobile'  │ '/monitor'     │ 190.5 │ 252   │ 0.001 │ 1623  │ 0     │ 0         │
+│ 9       │ 'mobile'  │ '/observe'     │ 159.9 │ 248   │ 0.001 │ 3456  │ 0     │ 0         │
+│ 10      │ 'mobile'  │ '/satellites'  │ 190.5 │ 224   │ 0.001 │ 1580  │ 64    │ 3         │
+│ 11      │ 'mobile'  │ '/analytics'   │ 164   │ 272   │ 0.012 │ 741   │ 56    │ 32        │
+│ 12      │ 'mobile'  │ '/philippines' │ 162.1 │ 312   │ 0     │ 70    │ 40    │ 19        │
+│ 13      │ 'mobile'  │ '/about'       │ 150.4 │ 288   │ 0     │ 16    │ null  │ null      │
+└─────────┴───────────┴────────────────┴───────┴───────┴───────┴───────┴───────┴───────────┘
+over target: desktop /monitor
+```
+- **Initial JS:** 150–193 KB compressed on every page (target ≤ 250).
+- **LCP:** ≤ 0.72 s everywhere.
+- **CLS:** ≤ 0.05 everywhere. Analytics was 0.21 desktop / 0.67 mobile before space was reserved, and Philippines 0.115 before the fixed table slot.
+- **INP:** handler time ≤ 32 ms everywhere. The desktop `/monitor` 14.3 s outlier did not reproduce in 3 repeats (40–48 ms) and is a SwiftShader stall (K-033).
+- **TBT:** TBT on globe pages reflects software WebGL (~0.8 s per frame).
+- **FPS:** real-device FPS is not measured (K-031).
+
+### Visual matrix
+`docs/screenshots/phase-8/`: 7 pages × 1440 / 768 / 390 (21 JPEGs), reviewed. **Found and fixed:** at 390 px the landing callouts overlapped the layer chips and ran off screen. They now avoid both, and a callout with no room is hidden. Measured at 390 / 768 / 1440: 0 overlaps, 0 off-screen, 0 hidden callouts focusable.
+
+### Gate commands
+| Command | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint -w apps/web` | ✅ |
+| `npm test` | ✅ 121/121 (12 files) |
+| `npm run build:worker` | ✅ |
+| e2e on workerd, all specs × 3 viewports | ✅ **191 passed, 0 failed** (31 viewport-specific skips): landing+monitor 47, observe+weather+tracks+api 42, phase6+qa+security 48, reliability+a11y 54 |
+
+### Not done (needs real hardware): `docs/REAL_DEVICE_CHECKLIST.md`
+- FPS on named devices.
+- Facebook/Messenger in-app browsers.
+- VoiceOver/TalkBack spot checks.

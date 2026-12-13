@@ -10,7 +10,7 @@
 | 5 Earth observation | ✅ Gate passed: `/observe` before/after swipe, 7 NASA GIBS layers with live date availability, 4 verified comparisons, UTC date timeline | 2026-12-12 |
 | 6 Climate & Philippines | ✅ Gate passed: `/philippines` (PAR, PhST, live hazards, agency links), `/monitor?region=ph`, `/analytics` (counts + ERA5 anomalies via Open-Meteo, D-036). Global climate series not computed (K-023) | 2026-12-12 |
 | 7 Persistence (.NET/PostGIS) | ✅ Gate passed (local + CI): ASP.NET Core 10 + PostGIS ingestion and API in `services/`, same contract as the live routes. Not deployed; the live site still uses the Next.js routes (K-027) | 2026-12-13 |
-| 8 QA | 🟡 QA round 1 done: 15 issues fixed, verified on production | 2026-12-12 |
+| 8 QA | ✅ Gate passed (automated): security (per-page CSP), reliability, WCAG 2.2 AA, geospatial, lab performance, visual matrix. Real-device FPS / in-app browsers pending the owner (K-031) | 2026-12-13 |
 | 9 Release (terra.edrian.dev) | 🟡 MVP preview live (D-015): https://terra.edrian.dev · auto-deploys from `main` via Cloudflare Workers Builds. Phase 9 hardening still open | 2026-12-11 |
 
 ## Gate 0–2 report · 2026-12-11
@@ -108,3 +108,26 @@ An independent QA agent audited the live site and reported 15 confirmed issues. 
 - K-030: other providers not yet persisted.
 
 **Next:** Phase 8 (QA hardening), or Phase 9 (hosting decision → deploy the API and point the site at it).
+
+## Gate 8 report · 2026-12-13
+**Hardened:**
+- **Security:** a strict per-page CSP (no `unsafe-inline`/`unsafe-eval` for scripts) plus HSTS and framing protection. Secrets and dependency scans run in CI. The fetcher is https-only.
+- **Reliability:** offline notice; WebGL-loss handling (Cesium's panel no longer covers the controls).
+- **WCAG 2.2 AA:** 0 axe violations on 21 page/viewport scans. Worst-case contrast ≥ 4.5:1 on 353 undecided elements. Focus is never obscured. Pan buttons and a divider slider replace drag-only actions.
+- **Geospatial:** the TS normaliser now rejects impossible coordinates.
+- **Performance:** CLS fixed on Analytics and Philippines; initial JS 150–193 KB.
+- **Visual:** landing callouts fixed at 390 px.
+
+**Real bugs found by the new tests:** 9 (listed in TEST_REPORT gate 8).
+
+**Results:** 121 unit tests and 191 e2e tests on the Worker build.
+
+**Decisions:** D-044 – D-047.
+
+**Open:**
+- K-031: real-device FPS and Messenger checks (owner).
+- K-032: dev-only terser advisory.
+- K-033: lab INP outlier.
+- K-034: Cesium patch.
+
+**Next:** Phase 9 release (hosting decision for the .NET API + PostGIS, then backups, alerts and the case study).

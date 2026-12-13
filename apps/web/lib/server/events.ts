@@ -63,6 +63,8 @@ export async function listEvents(q: EventsQuery) {
     const min = USGS_FEED_MIN_MAG[window];
     if (min != null) warnings.push({ provider: 'usgs', code: 'feed-min-magnitude', message: `Windows longer than 7 days use the USGS M${min}+ 30-day feed.` });
     if (u.status === 'fulfilled' && u.value.value.excluded) warnings.push({ provider: 'usgs', code: 'non-earthquake-excluded', message: `${u.value.value.excluded} non-earthquake seismic events (e.g. quarry blasts) excluded.` });
+    const badQuakes = u.status === 'fulfilled' ? (u.value.value.invalid ?? []) : []; // ?? []: copies cached before Phase 8
+    if (badQuakes.length) warnings.push({ provider: 'usgs', code: 'invalid-coordinates', message: `${badQuakes.length} USGS record(s) with out-of-range coordinates were not plotted (${badQuakes.slice(0, 3).join(', ')}${badQuakes.length > 3 ? '…' : ''}).` });
   }
   if (wantEonet) {
     const evs = e.status === 'fulfilled' ? e.value.value.events : [];

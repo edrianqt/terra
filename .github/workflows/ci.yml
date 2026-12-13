@@ -24,14 +24,23 @@ jobs:
         run: npm test
       - name: Build (Node)
         run: npm run build
-      - name: Build (Cloudflare Worker)
-        run: npx -w apps/web opennextjs-cloudflare build
+      - name: Build (Cloudflare Worker + static pages + per-page CSP)
+        run: npm run build:worker -w apps/web
+      - name: No credentials in the client bundle or the repo
+        run: node scripts/validate/secrets-scan.mjs
       - name: Dependency audit (high+)
         run: npm audit --audit-level=high --omit=dev
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: E2E (desktop 1440 / tablet 768 / mobile 390, live upstreams)
         run: npm run e2e
+      - name: Security headers + CSP and worst-case text contrast on the Worker build (wrangler dev)
+        working-directory: apps/web
+        run: |
+          npx wrangler dev --port 8787 --ip 127.0.0.1 > /tmp/wrangler.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8787/about > /dev/null && break; sleep 2; done
+          E2E_BASE_URL=http://127.0.0.1:8787 npx playwright test security.spec
+          node ../../scripts/validate/contrast.mjs http://127.0.0.1:8787
         env: { CI: '1' }
       - uses: actions/upload-artifact@v4
         if: always()
@@ -49,6 +58,10 @@ jobs:
         with: { node-version: 24, cache: npm }
       - name: Build (warnings are errors)
         run: dotnet build services/Terra.slnx -c Release
+      - name: No vulnerable NuGet packages (incl. transitive)
+        run: |
+          dotnet list services/Terra.slnx package --vulnerable --include-transitive | tee /tmp/vuln.txt
+          ! grep -q "has the following vulnerable packages" /tmp/vuln.txt
       - name: Migrations are up to date with the model
         run: |
           dotnet tool install --global dotnet-ef --version 10.0.16

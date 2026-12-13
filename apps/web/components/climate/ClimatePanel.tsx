@@ -27,7 +27,7 @@ export function ClimatePanel({ variant }: { variant: 'full' | 'compact' }) {
   const rain = useMemo(() => c?.region.annual.map((a) => ({ key: String(a.year), label: String(a.year), value: a.pPct })) ?? [], [c]);
 
   if (q.isError) return <p className="note bad" role="status">Climate data could not be loaded ({String(q.error.message)}).</p>;
-  if (!c) return <p className="fine">Loading climate data…</p>;
+  if (!c) return <div className={`climate-slot ${variant}`} aria-busy><p className="fine">Loading climate data…</p></div>;
   const r = c.region;
   const last = r.monthly[r.monthly.length - 1];
   const warmest = r.warmestYears[0];

@@ -137,6 +137,9 @@ export function AnalyticsApp() {
         <p key={p.provider} className="note warn" role="status">{p.provider.toUpperCase()}: {p.stale ? 'showing the last good copy' : 'unavailable'}{p.fetchedAt ? ` from ${fmtAgo(p.fetchedAt)}` : ''}.</p>
       ))}
 
+      {/* Space is reserved while loading so nothing below jumps when the data arrives (CLS ≤ 0.1). */}
+      <div className="counts-block" aria-busy={!loaded && !failed}>
+      {!loaded && !failed && <p className="fine">Loading event counts…</p>}
       {loaded && (
         <>
           <h3 className="h3">
@@ -178,6 +181,8 @@ export function AnalyticsApp() {
           </details>
         </>
       )}
+
+      </div>
 
       <h2 id="climate">Climate anomalies</h2>
       <p className="fine">

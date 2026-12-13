@@ -15,10 +15,17 @@ const place = (e: CanonicalEvent) => String(e.rawMetadata.place ?? e.title);
 function Clock() {
   const sec = useNowSeconds();
   const now = sec == null ? null : sec * 1000;
-  if (now == null) return <p className="ph-clock num" aria-hidden>--:--:-- PhST</p>;
+  // Same structure as the live clock so nothing shifts when it starts.
+  if (now == null)
+    return (
+      <p className="ph-clock num" aria-hidden>
+        ---, -- --- --:--:-- <span className="muted">PhST (UTC+8)</span>
+        <span className="ph-clock-utc">--:--:-- UTC</span>
+      </p>
+    );
   const ph = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: PH.tz }).format(now);
   return (
-    <p className="ph-clock num" aria-label="Current time">
+    <p className="ph-clock num" role="group" aria-label="Current time">
       {ph} <span className="muted">PhST (UTC+8)</span>
       <span className="ph-clock-utc">{new Date(now).toISOString().slice(11, 19)} UTC</span>
     </p>
@@ -129,6 +136,7 @@ export function PhilippinesLive() {
       <p className="fine">
         USGS locations and magnitudes. PHIVOLCS publishes its own solutions, which can differ in magnitude, location and time, and it reports smaller local events that USGS does not. For official information use PHIVOLCS.
       </p>
+      <div className="ph-quake-area">
       {quakes.length === 0 ? (
         <p className="fine">{q.data ? 'No earthquakes inside the PAR in this window.' : 'Loading…'}</p>
       ) : (
@@ -153,6 +161,7 @@ export function PhilippinesLive() {
           {quakes.length > 25 && <p className="fine">Showing 25 of {quakes.length}. The CSV has all of them.</p>}
         </div>
       )}
+      </div>
     </>
   );
 }

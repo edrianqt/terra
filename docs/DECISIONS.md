@@ -87,3 +87,19 @@ Format: ID · date · decision · reason · alternatives.
 **D-042 · 2026-12-13 · USGS revisions are kept as observation rows and exposed as `rawMetadata.revisions`, not as `observations`.** The contract's `observations` mean provider observations (EONET history). Putting USGS revisions there would change what the Next.js API returns for the same event.
 
 **D-043 · 2026-12-13 · Frontend switch-over deferred to Phase 9.** The live site keeps the Next.js routes (Worker plus edge caches). Pointing it at the .NET API needs a public host for the API and a managed PostGIS: new hosts and likely paid services, so it needs the owner's decision. The contract is identical, so the switch is a base-URL change plus SignalR wiring.
+
+**D-044 · 2026-12-13 · Strict per-page Content-Security-Policy with hashed inline scripts.** Every page is a static asset, so `scripts/static-html.mjs` hashes each page's inline Next.js scripts and writes a page-specific CSP into Cloudflare `_headers`. The policy: `script-src 'self' 'wasm-unsafe-eval' <hashes>` (no `unsafe-inline`, no `unsafe-eval`); `connect-src`/`img-src` limited to self, `data:`/`blob:` and NASA GIBS; `worker-src 'self' blob:`; `object-src 'none'`; `frame-ancestors 'none'`; `base-uri`/`form-action 'self'`. `'wasm-unsafe-eval'` permits only WebAssembly compilation (Cesium's mesh decoder runs it at module load). Styles keep `'unsafe-inline'` for React style attributes. HSTS, X-Frame-Options DENY and COOP are set on assets and Worker responses alike. `tests/e2e/security.spec.ts` uses every page on the Worker build and fails on any CSP violation or a missing globe.
+
+**D-045 · 2026-12-13 · Patch Cesium's bundled knockout instead of allowing `unsafe-eval`.** knockout 3.5.1 (inside `@cesium/widgets`) evaluates `(0,eval)("this")` at module load. Under the CSP that throws, and the globe failed to load. The security test caught this before deploy. `scripts/patch-cesium.mjs` (root `postinstall`, idempotent) replaces that one expression with `globalThis`. The other `eval`s in Cesium are in knockout bindings (only used by Cesium UI widgets TERRA disables) and the KTX2 worker (unused). If a Cesium upgrade changes the file, the patch logs a warning and the CSP test fails.
+
+**D-046 · 2026-12-13 · Explicit offline state.** TanStack Query pauses rather than fails while offline, so pages kept looking live. A root `OfflineNotice` (`role=status`) says the data is the last loaded copy and disappears on reconnect.
+
+**D-047 · 2026-12-13 · Accessibility fixes from the WCAG 2.2 AA pass.**
+- Prohibited `aria-label`s on `div`/`span`/`p` are replaced with visually hidden text or a proper role.
+- The `/observe` drawer is inert when closed and a modal dialog when open (as on `/monitor`).
+- Cesium credits are moved out from under the panels, and the logo link is named.
+- Pan buttons and a visible divider slider give single-pointer alternatives to dragging (2.5.7).
+- Landing callouts avoid the chips and the screen edges; a callout with no room is hidden and leaves the tab order.
+- Cesium's own render-error panel is disabled in favour of TERRA's message, and the render loop stops on context loss.
+- Landing footer contrast is raised to ≥ 4.5:1.
+- Measured content slots are reserved on Analytics and Philippines (CLS).

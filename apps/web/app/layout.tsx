@@ -4,6 +4,7 @@ import '@fontsource/ibm-plex-sans/500.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import './globals.css';
 import { Providers } from '@/components/Providers';
+import { OfflineNotice } from '@/components/OfflineNotice';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://terra.edrian.dev'),
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en">
       <body>
+        <OfflineNotice />
         <Providers>{children}</Providers>
       </body>
     </html>

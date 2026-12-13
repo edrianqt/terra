@@ -45,7 +45,8 @@ export function EventList({ events }: { events: CanonicalEvent[] }) {
               <li key={e.id}>
                 <button className={`ev${selectedId === e.id ? ' sel' : ''}`} onClick={() => select(e.id)} aria-current={selectedId === e.id ? 'true' : undefined}>
                   {isQ ? (
-                    <span className="ev-mag num" style={{ borderColor: depthCss(e.depthKm) }} aria-label={`magnitude ${fmtNum(e.magnitude)}`}>
+                    <span className="ev-mag num" style={{ borderColor: depthCss(e.depthKm) }}>
+                      <span className="sr-only">magnitude </span>
                       {fmtNum(e.magnitude)}
                     </span>
                   ) : (

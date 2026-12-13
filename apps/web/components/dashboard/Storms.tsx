@@ -75,7 +75,11 @@ export function StormList({ q }: { q: UseQueryResult<CyclonePayload> }) {
           return (
             <li key={id}>
               <button className={`ev${selectedId === id ? ' sel' : ''}`} onClick={() => select(id)}>
-                <span className="ev-mag num" style={{ borderColor: '#438EFF' }} aria-label={`latest wind ${s.latest.windKt ?? 'unknown'} knots`}>{s.latest.windKt ?? '—'}</span>
+                <span className="ev-mag num" style={{ borderColor: '#438EFF' }}>
+                  <span className="sr-only">latest wind </span>
+                  {s.latest.windKt ?? '—'}
+                  <span className="sr-only">{s.latest.windKt == null ? ' (unknown)' : ' knots'}</span>
+                </span>
                 <span className="ev-text">
                   <span className="ev-title">{s.name === 'NOT_NAMED' ? 'Unnamed system' : s.name} · {basinName(s.basin)}</span>
                   <span className="ev-sub num">kt · last fix {fmtAgo(s.latest.t)} · {s.points.length} fixes</span>

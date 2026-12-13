@@ -137,7 +137,7 @@ export function LayerRail({ counts, all, gfs, precip, fires, satCount = 0 }: { c
             Min. magnitude <span className="num val">{minMag > 0 ? `M${minMag.toFixed(1)}+` : 'all'}</span>
           </h2>
           <input type="range" min={0} max={7} step={0.5} value={minMag} onChange={(e) => setMinMag(Number(e.target.value))} aria-labelledby="mag-h" aria-valuetext={minMag > 0 ? `magnitude ${minMag} and above` : 'all magnitudes'} />
-          <div className="legend" aria-label="Earthquake legend">
+          <div className="legend" role="group" aria-label="Earthquake legend">
             <div className="legend-row">
               {[2, 4, 6].map((m) => (
                 <span key={m} className="legend-size">

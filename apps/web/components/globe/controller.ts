@@ -158,6 +158,8 @@ export class GlobeController {
       navigationHelpButton: false,
       fullscreenButton: false,
       infoBox: false,
+      // TERRA shows its own context-lost / error UI; Cesium's full-screen error panel would cover the controls.
+      showRenderLoopErrors: false,
       selectionIndicator: false,
       requestRenderMode: true,
       maximumRenderTimeChange: Infinity,
@@ -199,6 +201,8 @@ export class GlobeController {
     scene.screenSpaceCameraController.minimumZoomDistance = 50_000;
     scene.screenSpaceCameraController.maximumZoomDistance = 60_000_000;
     (viewer.cesiumWidget.creditContainer as HTMLElement).classList.add('terra-credits');
+    // Cesium's logo credit is an image link without alt text; give it an accessible name.
+    for (const a of (viewer.cesiumWidget.creditContainer as HTMLElement).querySelectorAll('a')) if (!a.textContent?.trim() && !a.getAttribute('aria-label')) a.setAttribute('aria-label', 'CesiumJS (opens cesium.com)');
 
     this.grid = scene.primitives.add(new C.PolylineCollection());
     this.lines = scene.primitives.add(new C.PolylineCollection());
@@ -253,10 +257,24 @@ export class GlobeController {
     this.removeListeners.push(viewer.camera.changed.addEventListener(() => this.wind?.refreshStatic()));
     const onLost = (ev: Event) => {
       ev.preventDefault();
+      this.stopRenderLoop(); // nothing can render until reload
       cb.onContextLost();
     };
+    // Any other render failure (driver crash, out of memory) also stops the loop and shows TERRA's message.
+    this.removeListeners.push(scene.renderError.addEventListener(() => {
+      this.stopRenderLoop();
+      cb.onContextLost();
+    }));
     scene.canvas.addEventListener('webglcontextlost', onLost);
     this.removeListeners.push(() => scene.canvas.removeEventListener('webglcontextlost', onLost));
+  }
+
+  private stopRenderLoop() {
+    try {
+      this.viewer.useDefaultRenderLoop = false;
+    } catch {
+      // viewer already torn down
+    }
   }
 
   /** Home view, backed off on portrait screens so the whole disc fits the narrow axis. */
@@ -480,6 +498,18 @@ export class GlobeController {
     const h = cam.positionCartographic.height;
     if (factor > 1) cam.zoomOut(h * (factor - 1));
     else cam.zoomIn(h * (1 - factor));
+    this.viewer.scene.requestRender();
+  }
+
+  /** Single-pointer alternative to dragging (WCAG 2.5.7): rotate the view by a step that scales with altitude.
+   *  dx > 0 moves the view east, dy > 0 north. */
+  pan(dx: number, dy: number) {
+    const cam = this.viewer.camera;
+    const a = Math.min(0.35, Math.max(0.0005, (cam.positionCartographic.height / 6_371_000) * 0.25));
+    if (dx > 0) cam.rotateRight(a);
+    if (dx < 0) cam.rotateLeft(a);
+    if (dy > 0) cam.rotateDown(a);
+    if (dy < 0) cam.rotateUp(a);
     this.viewer.scene.requestRender();
   }
 

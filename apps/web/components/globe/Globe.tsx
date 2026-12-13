@@ -6,6 +6,7 @@ import { useTerra } from '@/stores/terra';
 import type { GlobeController } from './controller';
 import { fmtNum } from '@/lib/format';
 import { REGIONS } from '@/lib/regions';
+import { CameraControls } from './CameraControls';
 
 declare global {
   interface Window {
@@ -169,11 +170,7 @@ export function Globe({ events, onImagery, weather }: { events: CanonicalEvent[]
       )}
       {status === 'error' && <div className="globe-msg" role="alert">The globe failed to initialise. The event list still works.</div>}
       {status === 'ready' && (
-        <div className="globe-ctrls" role="group" aria-label="Camera">
-          <button className="icon-btn" aria-label="Zoom in" onClick={() => ctl.current?.zoom(0.6)}>+</button>
-          <button className="icon-btn" aria-label="Zoom out" onClick={() => ctl.current?.zoom(1.6)}>−</button>
-          <button className="icon-btn" aria-label="Reset view" title="Reset view" onClick={() => ctl.current?.flyHome()}>⌂</button>
-        </div>
+        <CameraControls ctl={ctl} />
       )}
       {tipEv && tip && (
         <div className="globe-tip" style={{ transform: `translate(${tip.x + 14}px, ${tip.y - 10}px)` }} aria-hidden>

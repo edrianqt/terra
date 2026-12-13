@@ -188,37 +188,65 @@ export function Landing() {
     const loop = () => {
       const c = ctl.current;
       if (c) {
-        // Project, then nudge overlapping labels apart vertically (anchors stay exact).
+        // Project, then place labels without overlapping each other, the layer chips or the screen edges.
+        // All reads happen before any writes (no layout thrash).
+        const hostEl = host.current;
+        const hr = hostEl?.getBoundingClientRect();
+        const w = hostEl?.clientWidth ?? 0;
+        const hh = hostEl?.clientHeight ?? 0;
+        const obstacles = hr
+          ? [...document.querySelectorAll<HTMLElement>('.lp-chip')].map((ch) => {
+              const r = ch.getBoundingClientRect();
+              return { l: r.left - hr.left - 4, r: r.right - hr.left + 4, t: r.top - hr.top - 4, b: r.bottom - hr.top + 4 };
+            })
+          : [];
         const placed: Array<{ el: HTMLButtonElement; x: number; y: number; bw: number; bh: number }> = [];
+        const hidden: HTMLButtonElement[] = [];
         for (const co of callouts) {
           const el = calloutEls.current.get(co.key);
           if (!el) continue;
           const p = c.project(co.lon, co.lat);
           if (!p) {
-            el.dataset.vis = '0';
+            hidden.push(el);
             continue;
           }
-          placed.push({ el, x: p.x, y: p.y, bw: el.offsetWidth || 160, bh: el.offsetHeight || 32 }); // reads before any writes
+          placed.push({ el, x: p.x, y: p.y, bw: el.offsetWidth || 160, bh: el.offsetHeight || 32 });
         }
         placed.sort((a, b) => a.y - b.y);
-        const w = host.current?.clientWidth ?? 0;
-        // Resolve overlaps with real label boxes (flipped labels extend leftward); anchors stay exact.
-        const boxes: Array<{ l: number; r: number; t: number; b: number }> = [];
+        const boxes = [...obstacles];
         for (const p of placed) {
-          const flip = p.x > w * 0.58;
           const { bw, bh } = p;
-          p.el.dataset.vis = '1';
-          const l = flip ? p.x - bw : p.x;
+          // Prefer the side with room; a label that fits on neither side is hidden rather than clipped.
+          let flip = p.x > w * 0.58;
+          if (!flip && p.x - 9 + bw > w - 4) flip = true;
+          if (flip && p.x + 9 - bw < 4) flip = p.x - 9 + bw > w - 4 ? flip : false;
+          const l = flip ? p.x + 9 - bw : p.x - 9;
           let t = p.y - 14;
-          for (let guard = 0; guard < 6; guard++) {
+          let ok = l >= 4 && l + bw <= w - 4;
+          for (let guard = 0; ok && guard < 6; guard++) {
             const hit = boxes.find((o) => l < o.r && l + bw > o.l && t < o.b && t + bh > o.t);
             if (!hit) break;
             t = hit.b + 4;
+            if (guard === 5) ok = false;
+          }
+          if (ok && boxes.some((o) => l < o.r && l + bw > o.l && t < o.b && t + bh > o.t)) ok = false;
+          if (!ok || t + bh > hh - 4 || t < 0) {
+            hidden.push(p.el);
+            continue;
           }
           boxes.push({ l, r: l + bw, t, b: t + bh });
+          p.el.dataset.vis = '1';
+          p.el.tabIndex = 0;
+          p.el.removeAttribute('aria-hidden');
           p.el.dataset.flip = flip ? '1' : '0';
           p.el.style.setProperty('--dy', `${t - (p.y - 14)}px`);
           p.el.style.transform = `translate(${p.x}px, ${p.y}px)${flip ? ' translateX(-100%)' : ''}`;
+        }
+        // Hidden labels leave the tab order too: focus must never land on something invisible (WCAG 2.4.7 / 2.4.11).
+        for (const el of hidden) {
+          el.dataset.vis = '0';
+          el.tabIndex = -1;
+          el.setAttribute('aria-hidden', 'true');
         }
       }
       raf = requestAnimationFrame(loop);
@@ -276,7 +304,7 @@ export function Landing() {
       {/* ---------- ceiling status display ---------- */}
       <section className="lp-ceiling" aria-label="System status">
         <div className="lp-ring" aria-hidden />
-        <div className="lp-screen side left" aria-label="Active natural events">
+        <div className="lp-screen side left">
           <h2>Active events · EONET</h2>
           <p><b className="num">{eo.wildfires?.toLocaleString() ?? '—'}</b> wildfires</p>
           <p><b className="num">{eo.volcanoes ?? '—'}</b> volcanoes</p>
@@ -290,7 +318,7 @@ export function Landing() {
           <p>Active tropical cyclones: {cyc.data ? <span className="num">{storms.length}</span> : '—'}{storms.length ? ` (${storms.map((s) => s.name).join(', ')})` : ''}</p>
           <p>Earthquakes · 24 h: {quakes.data ? <span className="num">{q.count}</span> : '—'}{q.max ? ` · max M${q.max.magnitude?.toFixed(1)}` : ''}</p>
         </div>
-        <div className="lp-screen side right" aria-label="Orbital tracking">
+        <div className="lp-screen side right">
           <h2>Orbital tracking</h2>
           {sats.data && sats.data.data.length ? (
             <p><b className="num">{sats.data.data.length}</b> satellites (SGP4)</p>
