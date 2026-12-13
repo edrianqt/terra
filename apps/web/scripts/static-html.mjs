@@ -24,16 +24,20 @@ for (const [name, file] of Object.entries(routes)) {
 // 'unsafe-inline' is needed for scripts. Styles keep 'unsafe-inline' (React style attributes). The browser
 // only contacts this origin and NASA GIBS (map tiles); every other provider is called server-side.
 const GIBS = 'https://gibs.earthdata.nasa.gov';
+// Cloudflare Web Analytics (enabled on the zone) injects its beacon into HTML at the edge and reports to
+// cloudflareinsights.com. Allow exactly those two hosts so the owner's analytics keep working under the CSP.
+const CF_BEACON = 'https://static.cloudflareinsights.com';
+const CF_RUM = 'https://cloudflareinsights.com';
 const cspFor = (html) => {
   const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
     .map((m) => `'sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
   return [
     "default-src 'self'",
     // 'wasm-unsafe-eval' permits WebAssembly compilation only (Cesium's mesh decoder), never JS eval.
-    `script-src 'self' 'wasm-unsafe-eval' ${[...new Set(hashes)].join(' ')}`,
+    `script-src 'self' 'wasm-unsafe-eval' ${CF_BEACON} ${[...new Set(hashes)].join(' ')}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${GIBS}`,
-    `connect-src 'self' ${GIBS}`,
+    `connect-src 'self' ${GIBS} ${CF_RUM}`,
     "worker-src 'self' blob:",
     "font-src 'self' data:",
     "object-src 'none'",
