@@ -19,6 +19,9 @@ Legend: ✅ verified by request · 🔑 needs credential (not verified) · 🔗 
 | `phivolcs` | PHIVOLCS — `https://www.phivolcs.dost.gov.ph/` | 🔗 ✅ 200 on retry (first Node attempt: "unable to verify the first certificate", i.e. an incomplete TLS chain) | — | Link only. | — | **In use (Phase 6)**: links to home and earthquake.phivolcs.dost.gov.ph (200). |
 | `hazardhunter` | HazardHunterPH — `https://hazardhunter.georisk.gov.ph/` | 🔗 ✅ 200 | — | Link only; no implied affiliation. | — | **In use (Phase 6)**: link on `/philippines`. |
 
+### Phase 7 ingestion (services/, 2026-12-13)
+The .NET ingestion reads the same USGS and EONET endpoints, plus EONET `…/events/geojson?status=closed&days=30` (same host; fixture `data/fixtures/eonet/2026-12-13_events_closed_30d.geojson`, 575 features / 526 events). Requests send `User-Agent: TERRA-Earth-Intelligence/0.7 (+https://terra.edrian.dev/about)`. Cadence and retries are listed in `services/README.md`. No new hosts.
+
 ## Imagery & scientific fields
 
 | ID | Provider / endpoint | Status | Access | Terms & attribution | Notes |

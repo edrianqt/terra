@@ -9,7 +9,7 @@
 | 4 Cyclones & satellites | ✅ Gate passed: ~260 satellites (SGP4, verified vs Vallado), `/satellites` tracker, IBTrACS active tracks + NHC status. NHC cones pending real product (K-016) | 2026-12-12 |
 | 5 Earth observation | ✅ Gate passed: `/observe` before/after swipe, 7 NASA GIBS layers with live date availability, 4 verified comparisons, UTC date timeline | 2026-12-12 |
 | 6 Climate & Philippines | ✅ Gate passed: `/philippines` (PAR, PhST, live hazards, agency links), `/monitor?region=ph`, `/analytics` (counts + ERA5 anomalies via Open-Meteo, D-036). Global climate series not computed (K-023) | 2026-12-12 |
-| 7 Persistence (.NET/PostGIS) | ⏳ Needs hosting decision | — |
+| 7 Persistence (.NET/PostGIS) | ✅ Gate passed (local + CI): ASP.NET Core 10 + PostGIS ingestion and API in `services/`, same contract as the live routes. Not deployed; the live site still uses the Next.js routes (K-027) | 2026-12-13 |
 | 8 QA | 🟡 QA round 1 done: 15 issues fixed, verified on production | 2026-12-12 |
 | 9 Release (terra.edrian.dev) | 🟡 MVP preview live (D-015): https://terra.edrian.dev · auto-deploys from `main` via Cloudflare Workers Builds. Phase 9 hardening still open | 2026-12-11 |
 
@@ -86,3 +86,25 @@ An independent QA agent audited the live site and reported 15 confirmed issues. 
 - K-026: CSV download not checked on a real phone.
 
 **Next:** Phase 7 (persistence: needs a hosting decision) or Phase 8 hardening.
+
+## Gate 7 report · 2026-12-13
+**Works now (local and CI):**
+- `services/` is an ASP.NET Core 10 API with PostGIS.
+- Scheduled ingestion of USGS (3 feeds) and EONET (open and closed), with retries and recorded runs.
+- Idempotent transactional upserts, USGS revision history, EONET observation history and retention.
+- `/api/events` (same contract), `/api/events/{id}`, `/api/layers`, `/api/analytics`, health checks, and SignalR change notices that also clear the API cache.
+- A live run ingested about 11,900 real events. 53 xUnit tests run against a real PostGIS. The .NET output is checked against the shared Zod contract and the TypeScript normalisers field for field.
+
+**Decisions:**
+- D-039: stack.
+- D-040: only events are persisted.
+- D-041: cross-language parity tests.
+- D-042: USGS revisions.
+- D-043: frontend switch-over in Phase 9.
+
+**Open:**
+- K-027: hosting for the API and PostGIS (owner's decision).
+- K-029: sandbox-only Docker TLS.
+- K-030: other providers not yet persisted.
+
+**Next:** Phase 8 (QA hardening), or Phase 9 (hosting decision → deploy the API and point the site at it).

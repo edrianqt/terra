@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Terra.Api/Terra.Api.csproj" />
+    <Project Path="src/Terra.Core/Terra.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Terra.Tests/Terra.Tests.csproj" />
+  </Folder>
+</Solution>

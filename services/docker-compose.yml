@@ -1,0 +1,24 @@
+# Local PostGIS + TERRA API (Phase 7).  docker compose up -d db   (then `dotnet run --project src/Terra.Api`)
+# or:                                    docker compose up --build  (both in containers)
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_DB: terra
+      POSTGRES_USER: terra
+      POSTGRES_PASSWORD: terra   # local development only
+    ports: ["5432:5432"]
+    volumes: ["terra-pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U terra -d terra"]
+      interval: 5s
+      retries: 20
+  api:
+    build: { context: ., dockerfile: src/Terra.Api/Dockerfile }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      ConnectionStrings__Terra: Host=db;Port=5432;Database=terra;Username=terra;Password=terra
+    ports: ["8080:8080"]
+    profiles: ["full"]
+volumes:
+  terra-pg: {}

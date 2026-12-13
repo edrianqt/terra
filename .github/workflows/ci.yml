@@ -37,6 +37,34 @@ jobs:
         if: always()
         with: { name: screenshots, path: docs/screenshots, retention-days: 14 }
 
+  backend:
+    # Phase 7: ASP.NET Core + PostGIS. Testcontainers starts postgis/postgis:16-3.5 on the runner's Docker.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' } # latest 10.0 SDK; global.json allows any 10.0 feature band
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - name: Build (warnings are errors)
+        run: dotnet build services/Terra.slnx -c Release
+      - name: Migrations are up to date with the model
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.16
+          dotnet ef migrations has-pending-model-changes -p services/src/Terra.Core -s services/src/Terra.Core
+      - name: xUnit (adapters vs golden files, PostGIS ingestion, queries, API)
+        run: dotnet test services/Terra.slnx -c Release --no-build --logger "trx;LogFileName=backend.trx"
+      - run: npm ci
+      - name: .NET responses satisfy the shared Zod contract and match the TypeScript normalisers
+        run: npx -w apps/web vitest run ../../tests/unit/dotnet-contract.test.ts ../../tests/unit/golden.test.ts
+        env: { REQUIRE_DOTNET_ARTIFACTS: '1' }
+      - name: API container image builds
+        run: docker build -f services/src/Terra.Api/Dockerfile -t terra-api:ci services
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: backend-results, path: 'services/**/TestResults/*.trx', retention-days: 14 }
+
   provider-smoke:
     # Daily check that upstream sources still answer with the expected schema.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

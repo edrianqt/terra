@@ -1,6 +1,6 @@
 # TERRA contributor instructions
 
-Read docs/BUILD_GUIDE.md (spec; it wins over this file) and docs/IMPLEMENTATION_PLAN.md before editing. Resume from PROGRESS.md and docs/TEST_REPORT.md; check docs/DECISIONS.md and docs/KNOWN_ISSUES.md before changing anything they cover. Phases 0–2 (MVP) have passed their gates. The current scope is Phases 3–6, built phase by phase with gates.
+Read docs/BUILD_GUIDE.md (spec; it wins over this file) and docs/IMPLEMENTATION_PLAN.md before editing. Resume from PROGRESS.md and docs/TEST_REPORT.md; check docs/DECISIONS.md and docs/KNOWN_ISSUES.md before changing anything they cover. Phases 0–7 have passed their gates. The .NET backend lives in `services/` (see services/README.md).
 
 ## Architecture and standards
 
@@ -16,7 +16,7 @@ Follow the guide §02 tokens and docs/reference mockups. Colour is never the onl
 
 ## Acceptance
 
-Each gate requires clean install, `npm run typecheck`, lint, `npm test`, `npm run build`, the OpenNext Worker build, and `npm run e2e` at 1440/768/390, plus screenshots. Record the actual commands and results in docs/TEST_REPORT.md, and unresolved gates in docs/KNOWN_ISSUES.md. Ask before new hosts, paid services, credentials or destructive operations. Release to terra.edrian.dev is Phase 9 unless the owner approves an earlier preview.
+Each gate requires clean install, `npm run typecheck`, lint, `npm test`, `npm run build`, the OpenNext Worker build, and `npm run e2e` at 1440/768/390, plus screenshots. Backend changes also need `dotnet build services/Terra.slnx -c Release` (warnings are errors), `dotnet test services/Terra.slnx` (needs Docker for PostGIS), and the contract parity test. Normaliser changes must regenerate the golden files (`UPDATE_GOLDEN=1`) and keep the .NET adapters matching them. Record the actual commands and results in docs/TEST_REPORT.md, and unresolved gates in docs/KNOWN_ISSUES.md. Ask before new hosts, paid services, credentials or destructive operations. Release to terra.edrian.dev is Phase 9 unless the owner approves an earlier preview.
 
 ## Agent orchestration and usage
 
@@ -26,7 +26,7 @@ Each gate requires clean install, `npm run typecheck`, lint, `npm test`, `npm ru
 - Use Medium reasoning for routine tasks, High for complex implementation, and Extra High only for difficult architecture, GIS, scientific-data or WebGL work.
 - Reuse project docs, fixtures and prior findings. Avoid re-running provider smoke tests or rescanning files already summarised in the docs.
 - Verify minor changes with targeted tests (`npx vitest run <file>`, `npx playwright test -g <name> --project=desktop-1440`). Run the full suite only at phase completion.
-- Exclude generated directories from scans and lint: public/cesium, .next, .open-next, node_modules.
+- Exclude generated directories from scans and lint: public/cesium, .next, .open-next, node_modules, services/**/bin, services/**/obj.
 - Keep token use focused on implementation quality and verification.
 
 <!-- BEGIN:nextjs-agent-rules -->

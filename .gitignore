@@ -14,3 +14,9 @@ apps/web/public/cesium/
 .dev.vars
 *.log
 .DS_Store
+
+# .NET (services/)
+services/**/bin/
+services/**/obj/
+services/artifacts/
+services/TestResults/

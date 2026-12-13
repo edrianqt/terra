@@ -214,3 +214,44 @@ Gate after fixes (Worker build with static pages): **91/91 unit**, **98 e2e pass
 **Screenshots:** `docs/screenshots/phase-6/` (Philippines 1440/390, Analytics PAR 1440/390, regional monitor 1440).
 
 **Not verified:** real-device CSV download on phones (K-026). There is no global climate series (K-023).
+
+---
+
+## Gate 7 · Persistence (.NET + PostGIS) · 2026-12-13
+
+**Scope built (`services/`)**
+- ASP.NET Core 10 API, with endpoints `/api/events`, `/api/events/{id}`, `/api/layers`, `/api/analytics`, `/health/live`, `/health/ready` and SignalR at `/hubs/events`.
+- Provider adapters: USGS and EONET open and closed feeds.
+- Scheduled BackgroundService jobs for 5 feeds, plus retention.
+- Transactional idempotent upserts (COPY plus ON CONFLICT, advisory lock).
+- Migrations, with GiST and B-tree indexes.
+- Output cache evicted on change, per-IP rate limits, CORS (GET only, configured origins), bounded queries.
+- Dockerfile and docker-compose (local PostGIS).
+- CI `backend` job.
+
+**Commands and results**
+| Command | Result |
+|---|---|
+| `apt-get install dotnet-sdk-10.0` / `docker pull postgis/postgis:16-3.5` | ✅ SDK 10.0.116; image pulled |
+| `dotnet build services/Terra.slnx -c Release` | ✅ 0 warnings (warnings are errors) |
+| `dotnet ef migrations has-pending-model-changes` | ✅ no pending changes |
+| `dotnet test services/Terra.slnx -c Release` | ✅ **53/53** against PostGIS (Testcontainers), 53 s |
+| `npx vitest run tests/unit/dotnet-contract.test.ts` (REQUIRE_DOTNET_ARTIFACTS=1) | ✅ 6/6. Recorded .NET responses pass the Zod contract; every USGS event, every EONET list item and an EONET detail with observations deep-equal the TS normaliser output (except `fetchedAt`) |
+| `npm test` | ✅ 111/111 (11 files; adds `golden.test.ts`, `dotnet-contract.test.ts`) |
+| `npm run typecheck`, `npm run lint -w apps/web` | ✅ |
+| Live run: `docker compose up -d db` + `dotnet run` against real USGS/EONET (2026-12-13 03:45 UTC) | ✅ all 5 feeds succeeded first attempt: all_day +182, all_week +2,012 (~1 revision), 2.5_month +1,886, eonet:open +7,274 (2 rejected coords), eonet:closed +526. The second all_day run: 182 unchanged, 0 writes |
+| Live responses (7.8 MB mixed, 5.9 MB wildfires, one detail) vs Zod `EventsResponse` / `envelope(CanonicalEvent)` | ✅ valid |
+| Published API in `mcr.microsoft.com/dotnet/aspnet:10.0` (runs as uid 1654) | ✅ `/health/ready` 200 "Healthy", `/api/layers` 8 layers |
+| `docker build` of the real Dockerfile in the sandbox | ❌ NU1301 UntrustedRoot: the sandbox's TLS proxy (K-029). Verified in CI instead |
+
+**Test inventory (xUnit)**
+| Area | What is proven |
+|---|---|
+| Adapters (9) | USGS all_day and EONET open match the TS golden files field for field. Closed feed sets validTo. Impossible coordinates rejected and reported. Wrong shape throws. Latest USGS revision wins |
+| Ingestion (12) | Schema/indexes. **Replay is idempotent** (0 writes, 0 notifications). Revision updates once and an older replay never regresses. EONET closing, with no reopen by a stale snapshot. **Retries**: 503 → 429 (Retry-After) → 200 succeeds in 3 attempts. Failures (503 ×4, malformed JSON, wrong shape, timeout ×4) are recorded and keep the last good data. A database error rolls back the whole run. 4 concurrent runs → 249 rows. Retention by age, with cascades |
+| Queries (19) | SQL equals an in-memory oracle of the Next.js rules for 7 query shapes (incl. PAR bbox, antimeridian, interval semantics, minMagnitude). Keyset paging returns each event once in order (cursor ≤ 64 chars). Unbounded/malformed queries are rejected. Analytics totals equal the listing. Detail observations are in time order |
+| API (13) | Health. Envelope + provider freshness + warnings. Details with observations / USGS revisions, 404/400. Six 400 cases. Layers (persisted vs streamed) and analytics. **SignalR push of changed ids and cache eviction**. CORS. Rate limit 429 |
+
+**Found and fixed during the gate:** `bbox` accepted west = 181°, in both the .NET parser and the shared Zod contract. Both now validate all four edges.
+
+**Not done here:** deployment, and switching the live frontend to this API (K-027, Phase 9).

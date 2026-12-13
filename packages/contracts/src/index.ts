@@ -96,7 +96,7 @@ export const EventsQuery = z.object({
     .string()
     .regex(/^-?\d+(\.\d+)?(,-?\d+(\.\d+)?){3}$/)
     .transform((s) => s.split(',').map(Number) as [number, number, number, number])
-    .refine(([w, s, e, n]) => w >= -180 && e <= 180 && s >= -90 && n <= 90 && s <= n, 'bbox out of range')
+    .refine(([w, s, e, n]) => [w, e].every((x) => x >= -180 && x <= 180) && [s, n].every((y) => y >= -90 && y <= 90) && s <= n, 'bbox out of range')
     .optional(),
   from: isoUtc.optional(),
   to: isoUtc.optional(),
