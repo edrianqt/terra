@@ -346,3 +346,13 @@ over target: desktop /monitor
 - FPS on named devices.
 - Facebook/Messenger in-app browsers.
 - VoiceOver/TalkBack spot checks.
+
+### Production verification (https://terra.edrian.dev, 2026-12-13)
+| Check | Result |
+|---|---|
+| `security.spec` (first deploy) | ❌ 21/24: Cloudflare Web Analytics, injected at the edge, was blocked by the CSP. The globe rendered on every globe page, so the Cesium patch ran in Cloudflare's build. **Fixed** by allowing exactly `static.cloudflareinsights.com` and `cloudflareinsights.com` (`2a39150`) |
+| `security.spec` (after fix) | ✅ 24/24 |
+| `reliability.spec` | ✅ 15/15 |
+| `a11y.spec` (axe × 7 pages, focus-not-obscured, pan, divider) | ✅ 39/39 |
+| `contrast.mjs` | ✅ 349 undecided elements, all ≥ WCAG 1.4.3 over black and white backdrops |
+| CI run 49100149397 (`2a39150`) | ✅ build-test (incl. secrets scan, security spec and contrast on wrangler dev) and backend |
