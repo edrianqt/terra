@@ -117,6 +117,7 @@ export function ObserveApp() {
   const [rightRaw, setRight] = useState<Side>(init.right ?? { layer: 'VIIRS_NOAA20_CorrectedReflectance_TrueColor', date: '' });
   const [split, setSplit] = useState(init.split ?? 0.5);
   const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState({ left: false, right: false });
   const [status, setStatus] = useState<'loading' | 'ready' | 'no-webgl' | 'error'>(() => {
     const c = document.createElement('canvas');
     return c.getContext('webgl2') || c.getContext('webgl') ? 'loading' : 'no-webgl';
@@ -156,7 +157,9 @@ export function ObserveApp() {
       try {
         const [C, { GlobeController }] = await Promise.all([import('cesium'), import('@/components/globe/controller')]);
         if (cancelled || !host.current) return;
-        const c = new GlobeController(C, host.current, { onPick: () => {}, onHover: () => {}, onCamera: () => {}, onImageryStatus: () => {}, onContextLost: () => setStatus('error') }, { base: 'relief', camera: init.cam ?? { lon: PRESETS[0].lon, lat: PRESETS[0].lat, height: 6_000_000 } });
+        const c = new GlobeController(C, host.current, { onPick: () => {}, onHover: () => {}, onCamera: () => {}, onImageryStatus: () => {},
+          onComparisonFailure: (side, value) => setFailed((prev) => ({ ...prev, [side]: value })),
+          onContextLost: () => setStatus('error') }, { base: 'relief', camera: init.cam ?? { lon: PRESETS[0].lon, lat: PRESETS[0].lat, height: 6_000_000 } });
         c.setEvents([]);
         ctl.current = c;
         window.__terra = { controller: c };
@@ -294,10 +297,18 @@ export function ObserveApp() {
         {status === 'no-webgl' && <div className="globe-msg" role="alert">WebGL is not available, so imagery cannot be drawn. Use the NASA Worldview link in the notes panel to view these layers.</div>}
         {status === 'error' && <div className="globe-msg" role="alert">The globe failed to initialise.</div>}
         {status === 'ready' && <CameraControls ctl={ctl} />}
+        {status === 'ready' && <>
         <div className="obs-divider" style={{ left: `${split * 100}%` }} aria-hidden>
           <span className="obs-knob" onPointerDown={(e) => { dragging.current = true; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); }}>⇆</span>
         </div>
         <input className="obs-range" type="range" min={2} max={98} value={Math.round(split * 100)} onChange={(e) => setSplit(Number(e.target.value) / 100)} aria-label="Comparison divider position (percent from left)" />
+        </>}
+        {status === 'ready' && (failed.left || failed.right) && (
+          <div className="obs-failure" role="status">
+            {failed.left && failed.right ? 'Before and after' : failed.left ? 'Before' : 'After'} imagery incomplete. Some tiles failed to load.
+            <button className="btn" onClick={() => location.reload()}>Reload</button>
+          </div>
+        )}
         <p className={`obs-label left ${availL ? '' : 'warn'}`}>BEFORE · <span className="lname">{dl.short} · </span><span className="num">{left.date || '…'}</span>{left.date && ql.data && !availL ? ' · no imagery' : ''}</p>
         <p className={`obs-label right ${availR ? '' : 'warn'}`}>AFTER · <span className="lname">{dr.short} · </span><span className="num">{right.date || '…'}</span>{right.date && qr.data && !availR ? ' · no imagery' : ''}</p>
         <button ref={fabRef} className="layers-fab btn" aria-controls="rail" aria-expanded={drawer} onClick={() => setDrawer(true)}>Compare</button>

@@ -35,7 +35,6 @@ export function useEventsQuery(window: TimeWindow, group: EventGroup, enabled: b
     refetchIntervalInBackground: false,
     staleTime: 30_000,
     retry: 2,
-    placeholderData: (prev) => prev,
   });
 }
 

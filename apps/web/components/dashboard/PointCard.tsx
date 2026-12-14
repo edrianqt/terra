@@ -25,6 +25,7 @@ export function PointCard({ gfs }: { gfs: GfsField | null }) {
       <p className="card-main num">{fmtCoord(probe.lon, probe.lat)}</p>
       {q.isLoading && <p className="fine">Loading Open-Meteo…</p>}
       {q.isError && <p className="fine warn-text">Open-Meteo unavailable ({String(q.error.message)}).</p>}
+      {q.data?.stale && <p role="status" className="fine warn-text">Refresh failed. Showing cached Open-Meteo readings.</p>}
       {q.data?.weather && (
         <>
           <p className="fine num">

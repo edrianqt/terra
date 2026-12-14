@@ -356,3 +356,14 @@ over target: desktop /monitor
 | `a11y.spec` (axe × 7 pages, focus-not-obscured, pan, divider) | ✅ 39/39 |
 | `contrast.mjs` | ✅ 349 undecided elements, all ≥ WCAG 1.4.3 over black and white backdrops |
 | CI run 49100149397 (`2a39150`) | ✅ build-test (incl. secrets scan, security spec and contrast on wrangler dev) and backend |
+
+## QA retest · 2026-12-13 · base da54ed3
+
+Local production server, Node 24, Chromium 158 with SwiftShader. Tests used live feeds where available and isolated simulations for outages. No deployment.
+
+- npm ci, npm run typecheck, npm run lint -w apps/web, npm run build and npm run build:worker passed. The final Worker build also rebuilt Next.js after the mobile attribution adjustment.
+- npm test passed 126 tests. Six .NET contract comparisons skipped because Docker, .NET and the generated service artifacts were unavailable.
+- On the original revision three outage probes failed. All passed after the changes. Direct HTTP checks returned 400 for reversed dates, blank coordinates, empty category, invalid cursors, malformed IDs and invalid longitude bounds. Valid pagination and a dateline-crossing box returned 200. Longitude bounds were already fixed in the base commit.
+- Existing Playwright production run excluding the Worker page CSP cases used five workers. 167 passed, 31 skipped by project and three failed. Targeted reruns passed. The keyboard test waits for client-mounted links (3/3), weather probe passed in isolation (2/2) and mobile attribution no longer overlaps warnings (phone and tablet 2/2). The full matrix was not repeated after the last CSS and test changes.
+- Six new browser regressions passed across targeted projects, including forced imagery failures, partial feed failure, 7D to 24H switching, empty layers, small screens and attribution focus.
+- Wrangler dev used a loopback-only network interface shim because the sandbox cannot enumerate interfaces. All 21 page CSP/header checks passed. Three project runs of the live Worker API assertion failed on upstream DNS (503). Manual checks confirmed nosniff and DENY on both 400 and 503 responses. See K-035.

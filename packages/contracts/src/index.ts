@@ -103,11 +103,13 @@ export const EventsQuery = z.object({
   category: z
     .string()
     .transform((s) => s.split(',').filter(Boolean))
-    .pipe(z.array(Category))
+    .pipe(z.array(Category).min(1))
     .optional(),
   minMagnitude: z.coerce.number().min(-2).max(10).optional(),
   cursor: z.string().max(64).optional(),
   limit: z.coerce.number().int().min(1).max(10000).default(5000),
+}).refine(({ from, to }) => !from || !to || Date.parse(from) <= Date.parse(to), {
+  path: ['from'], message: 'from must not be later than to',
 });
 export type EventsQuery = z.infer<typeof EventsQuery>;
 

@@ -224,7 +224,8 @@ input[type="range"] { width: 100%; accent-color: var(--signal); }
   .stage { border-radius: 0; }
   .globe-ctrls { top: auto; bottom: calc(var(--sheet-peek) + 76px); }
   .layers-fab { display: inline-flex; position: absolute; left: 12px; bottom: calc(var(--sheet-peek) + 76px); z-index: 3; background: rgba(17, 29, 44, 0.92); }
-  .stage-notes { right: 12px; }
+  /* Keep outage notes below the keyboard-accessible Cesium attribution. */
+  .stage-notes { top: 44px; right: 12px; }
   .disclaimer { display: none; }
   .cesium-widget-credits { bottom: calc(var(--sheet-peek) + 64px) !important; }
 
@@ -254,6 +255,11 @@ input[type="range"] { width: 100%; accent-color: var(--signal); }
   }
   .tl-label { display: none; }
   .tl-now { min-width: 0; font-size: 11px; }
+}
+@media (max-width: 480px) {
+  .topbar, .page .topbar { gap: 6px; padding-inline: 8px; }
+  .topstatus .tag { white-space: normal; line-height: 1.25; max-width: 112px; }
+  .topstatus .pulse { flex: none; }
 }
 @media (max-width: 420px) {
   .brand-view { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; }
@@ -476,7 +482,10 @@ input[type="range"] { width: 100%; accent-color: var(--signal); }
 .mnav nav a { padding: 8px 10px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: 14px; }
 .mnav nav a[aria-current="page"] { color: var(--signal); }
 @media (max-width: 900px) {
-  .mnav { display: block; margin-left: 8px; }
+  .mnav { display: block; flex: none; }
+  .topbar .brand { min-width: 0; gap: 6px; }
+  .topbar .brand-view { overflow: hidden; text-overflow: ellipsis; }
+  .topbar .topstatus { flex: none; }
   .page { padding: 0 12px; }
   .page .topbar { gap: 10px; }
   /* M4: spinning rings must never widen the page */
@@ -582,3 +591,10 @@ a.btn.primary { color: var(--signal); }
 .ph-quake-area { height: 440px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 0 4px; }
 .ph-quake-area > .fine { padding: 8px; }
 @media (max-width: 900px) { .filters > .fine { flex-basis: 100%; order: 9; } }
+
+.obs-failure {
+  position: absolute; top: 52px; left: 50%; transform: translateX(-50%); z-index: 4;
+  width: max-content; max-width: 80%; padding: 6px 10px; border-radius: 8px;
+  background: var(--panel); color: var(--warning); font-size: 12px;
+}
+.obs-failure .btn { margin-left: 8px; }

@@ -33,7 +33,7 @@ export function Inspector({ selected, providers, visibleByCategory, gfs }: { sel
   const prov = isWx ? undefined : providers.find((p) => (selected ? p.provider === selected.provider : layer.categories.includes('earthquakes') ? p.provider === 'usgs' : p.provider === 'eonet'));
 
   // Details endpoint carries the full observation history (EONET tracks).
-  const detail = useQuery<{ data: CanonicalEvent }>({
+  const detail = useQuery<{ data: CanonicalEvent; stale: boolean }>({
     queryKey: ['event', selected?.id],
     queryFn: async ({ signal }) => {
       const r = await fetch(`/api/events/${encodeURIComponent(selected!.id)}`, { signal });
@@ -116,6 +116,7 @@ export function Inspector({ selected, providers, visibleByCategory, gfs }: { sel
       </Card>
 
       <Card title="Event details">
+        {detail.data?.stale && <p className="fine warn-text">Showing cached observation history.</p>}
         {selected ? (
           <>
             <p className="card-main">{selected.title}</p>

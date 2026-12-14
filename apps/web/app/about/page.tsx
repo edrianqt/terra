@@ -27,6 +27,7 @@ export default function About() {
         </p>
 
         <h2>Sources and licences</h2>
+        <div className="table-wrap" role="region" aria-label="Sources and licences" tabIndex={0}>
         <table>
           <thead>
             <tr><th>Source</th><th>Used for</th><th>Licence / attribution</th><th>Freshness</th></tr>
@@ -42,6 +43,7 @@ export default function About() {
             ))}
           </tbody>
         </table>
+        </div>
 
         <h2>Method</h2>
         <ul>

@@ -122,15 +122,20 @@ export async function getEvent(id: string) {
   if (!providerId) return null;
   if (provider === 'eonet') {
     const r = await loadEonet();
-    return r.value.events.find((e) => e.providerId === providerId) ?? null;
+    const data = r.value.events.find((e) => e.providerId === providerId);
+    if (!data && r.stale) throw new Error('EONET unavailable');
+    return data ? { data, stale: r.stale, fetchedAt: r.fetchedAt } : null;
   }
   if (provider === 'usgs') {
     if (!/^[a-z0-9]{2,30}$/i.test(providerId)) return null;
+    let incomplete = false;
     for (const w of ['day', 'week', 'month'] as const) {
       const r = await loadUsgs(w).catch(() => null);
       const hit = r?.value.events.find((e) => e.providerId === providerId);
-      if (hit) return hit;
+      if (hit && r) return { data: hit, stale: r.stale, fetchedAt: r.fetchedAt };
+      if (!r || r.stale) incomplete = true;
     }
+    if (incomplete) throw new Error('USGS lookup incomplete');
     return null;
   }
   return null;

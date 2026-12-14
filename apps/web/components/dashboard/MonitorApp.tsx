@@ -146,10 +146,10 @@ export function MonitorApp({ view = 'Global monitor', current = '/monitor', defa
   }, [data, win, active, now]);
 
   const providers = q.data?.providers ?? [];
-  const anyStale = providers.some((p) => p.stale || !p.ok);
+  const anyStale = q.isError || providers.some((p) => p.stale || !p.ok);
   const status = q.isError && !q.data ? (
     <span className="tag bad">Feeds unavailable</span>
-  ) : !q.data ? (
+  ) : !q.data || (q.isLoading && !q.isError) ? (
     <span className="tag">Connecting…</span>
   ) : (
     <span className={`tag ${anyStale ? 'warn' : 'live'}`} title={providers.map((p) => `${p.provider.toUpperCase()}: ${p.ok ? 'ok' : p.error} · fetched ${p.fetchedAt ?? 'never'}`).join('\n')}>

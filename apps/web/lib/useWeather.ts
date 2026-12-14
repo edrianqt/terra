@@ -50,15 +50,16 @@ export function useFires(enabled: boolean) {
 }
 
 export function usePoint(p: { lon: number; lat: number } | null) {
-  return useQuery<PointConditions>({
+  return useQuery<PointConditions & { stale: boolean }>({
     queryKey: ['point', p?.lon.toFixed(2), p?.lat.toFixed(2)],
     enabled: !!p,
     queryFn: async ({ signal }) => {
       const res = await fetch(`/api/point?lon=${p!.lon.toFixed(3)}&lat=${p!.lat.toFixed(3)}`, { signal });
       const b = await res.json();
       if (!res.ok) throw new Error(b?.message ?? `HTTP ${res.status}`);
-      return b.data;
+      return { ...b.data, stale: b.stale };
     },
-    staleTime: 10 * 60_000,
+    staleTime: (q) => q.state.data?.stale ? 0 : 10 * 60_000,
+    refetchInterval: (q) => q.state.data?.stale ? 60_000 : 15 * 60_000,
   });
 }

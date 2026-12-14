@@ -13,7 +13,9 @@ export function useUrlState(defaultLayers?: LayerId[]) {
     const p = new URLSearchParams(location.search);
     const patch: Parameters<ReturnType<typeof useTerra.getState>['hydrate']>[0] = {};
     const layers = p.get('layers')?.split(',').filter((x): x is LayerId => ids.has(x as LayerId));
-    if (layers?.length) {
+    if (p.get('layers') === '') {
+      patch.active = [];
+    } else if (layers?.length) {
       patch.active = layers;
       patch.focusLayer = layers[0];
     } else if (defaultLayers?.length) {
@@ -21,15 +23,15 @@ export function useUrlState(defaultLayers?: LayerId[]) {
       patch.focusLayer = defaultLayers[0];
     }
     const b = p.get('base');
-    if (b && b in BASES) patch.base = b as BaseImagery;
+    if (b && Object.hasOwn(BASES, b)) patch.base = b as BaseImagery;
     const w = p.get('w');
-    if (w && w in WINDOWS) patch.window = w as TimeWindow;
+    if (w && Object.hasOwn(WINDOWS, w)) patch.window = w as TimeWindow;
     const m = Number(p.get('minmag'));
     if (Number.isFinite(m) && m > 0 && m <= 9) patch.minMag = m;
     const sel = p.get('sel');
     if (sel && sel.length < 80) patch.selectedId = sel;
     const cam = p.get('cam')?.split(',').map(Number);
-    if (cam?.length === 3 && cam.every(Number.isFinite) && Math.abs(cam[1]) <= 90) patch.camera = { lon: cam[0], lat: cam[1], height: Math.max(1000, cam[2]) };
+    if (cam?.length === 3 && cam.every(Number.isFinite) && Math.abs(cam[0]) <= 180 && Math.abs(cam[1]) <= 90) patch.camera = { lon: cam[0], lat: cam[1], height: Math.max(1000, cam[2]) };
     const region = p.get('region');
     if (isRegionId(region)) {
       patch.region = region;

@@ -62,8 +62,11 @@ test('m3: timeline playback does not shift the event list', async ({ page }) => 
 test('m10: skip links jump past the event list to the timeline', async ({ page }) => {
   test.skip(isMobile(page), 'desktop keyboard path');
   await page.goto('/monitor?layers=earthquakes');
+  // The static shell has a focusable header before the interactive skip links mount.
+  const eventsLink = page.getByRole('link', { name: 'Skip to event list' });
+  await expect(eventsLink).toBeAttached();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Skip to event list' })).toBeFocused();
+  await expect(eventsLink).toBeFocused();
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Skip to timeline' });
   await expect(skip).toBeFocused();

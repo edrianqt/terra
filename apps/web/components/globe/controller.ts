@@ -18,6 +18,7 @@ export type ControllerEvents = {
   onHover: (id: string | null, x: number, y: number) => void;
   onCamera: (c: { lon: number; lat: number; height: number }) => void;
   onImageryStatus: (s: { base: BaseImagery; ok: boolean; failedTiles: number; date: string | null }) => void;
+  onComparisonFailure?: (side: 'left' | 'right', failed: boolean) => void;
   onContextLost: () => void;
 };
 
@@ -611,8 +612,15 @@ export class GlobeController {
       if (old) layers.remove(old, true);
       this.compare[side] = null;
       this.compare.keys[idx] = key;
+      this.cb.onComparisonFailure?.(side, false);
       if (!spec) return;
       const layer = new C.ImageryLayer(new C.UrlTemplateImageryProvider({ url: spec.url, maximumLevel: spec.maxLevel, credit: new C.Credit(spec.credit, false) }), {});
+      let reported = false;
+      layer.imageryProvider.errorEvent.addEventListener(() => {
+        if (reported || this.compare[side] !== layer) return;
+        reported = true;
+        this.cb.onComparisonFailure?.(side, true);
+      });
       layer.splitDirection = side === 'left' ? C.SplitDirection.LEFT : C.SplitDirection.RIGHT;
       layers.add(layer, 1);
       this.compare[side] = layer;
